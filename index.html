@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="MathMotion"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
 
-<title>MathMotion Studio v8 PWA — Dinamismo, Retención y Pizarra Pro</title>
+<title>MathMotion Studio v9 PWA — Dinamismo, Retención y Pizarra Pro</title>
 <style>
 :root{
   --bg:#06080c;--card:#0c1118;--panel:#080c12;--border:#1b2636;--text:#e6edf7;--muted:#7a8ba6;
@@ -154,7 +154,7 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
   <header class="topbar">
     <div class="brand-head">
       <h1>📐 MathMotion Studio</h1>
-      <span>v8 • PWA Instalable en Celular + GitHub Pages</span>
+      <span>v9 • Render Inmediato, Cola Limpia e Historial</span>
     </div>
     <nav class="tabs-nav" id="tabsNav">
       <button type="button" class="tab-btn active" data-tab="tab-scripts">1. Guiones</button>
@@ -166,6 +166,9 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
       <button type="button" class="tab-btn" data-tab="tab-fb">5. Facebook</button>
       <button type="button" class="tab-btn" data-tab="tab-render">
         6. Cola y Render <span id="qCountBadge" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-history">
+        7. Historial <span id="hCountBadge" class="tab-badge">0</span>
       </button>
     </nav>
   </header>
@@ -203,7 +206,8 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
         </div>
 
         <div class="actions-bar">
-          <button id="btnParse" class="primary" type="button">🔍 Interpretar Guiones, Metadatos y Portadas →</button>
+          <button id="btnParseAndRenderNow" class="ok" type="button">⚡ Interpretar y Renderizar Enseguida</button>
+          <button id="btnParse" class="primary" type="button">🔍 Preparar Cola y Metadatos →</button>
           <button id="btnClearScripts" type="button">🗑 Limpiar</button>
         </div>
       </div>
@@ -389,6 +393,18 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
         <div id="queueList" class="queue-list"></div>
       </div>
 
+      <!-- PESTAÑA 7: HISTORIAL -->
+      <div id="tab-history" class="tab-pane">
+        <div class="pane-title">🗂️ Paso 7: Historial de Videos Renderizados</div>
+        <div class="pane-desc">Aquí quedan todos los videos ya generados con su video reproducible, portada 9:16, metadatos completos, hashtags y acciones de descarga o publicación.</div>
+
+        <div class="actions-bar" style="margin-top:0;margin-bottom:14px">
+          <button id="btnClearHistory" class="warn" type="button">🗑 Vaciar Historial</button>
+        </div>
+
+        <div id="historyList" class="queue-list"></div>
+      </div>
+
     </section>
 
     <aside class="preview-card">
@@ -412,6 +428,7 @@ function switchTab(tabId){
   document.querySelectorAll('.tab-pane').forEach(p=> p.classList.toggle('active', p.id === tabId));
   if(tabId === 'tab-meta') renderMetaTab();
   if(tabId === 'tab-fb') renderFbTab();
+  if(tabId === 'tab-history') renderHistoryTab();
 }
 document.querySelectorAll('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
 
@@ -425,16 +442,72 @@ const PALETTE = Object.freeze({
 
 const $ = id => document.getElementById(id);
 let queue = [];
+let historyItems = [];
 let stopRequested = false;
 let isRendering = false;
 let logoImg = null;
 let previewAnimId = null;
 let activePreviewItem = null;
 
+function openHistoryDb(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open('MathMotionHistoryDB_v9', 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains('videos')){
+        db.createObjectStore('videos', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+
+async function saveHistoryRecordToDb(rec){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').put(rec);
+    await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=> rej(tx.error); });
+  }catch(e){}
+}
+
+async function deleteHistoryRecordFromDb(id){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').delete(id);
+    await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=> rej(tx.error); });
+  }catch(e){}
+}
+
+async function clearHistoryDb(){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').clear();
+    await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=> rej(tx.error); });
+  }catch(e){}
+}
+
+async function loadHistoryFromDb(){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readonly');
+    const req = tx.objectStore('videos').getAll();
+    const rows = await new Promise((res, rej)=>{ req.onsuccess = ()=> res(req.result || []); req.onerror = ()=> rej(req.error); });
+    historyItems = rows.sort((a, b)=> (b.createdAt || 0) - (a.createdAt || 0)).map(r=>({
+      ...r,
+      videoUrl: r.videoBlob ? URL.createObjectURL(r.videoBlob) : null
+    }));
+    renderHistoryTab();
+  }catch(e){}
+}
+
 ['brandText','logoPos','logoAlpha','elKey','elVoice','durTarget','resSelect','fpsSelect','retentionStyle','motionLevel','fbPageId','fbToken','fbPublishType','fbApiVer','fbScheduleUnix'].forEach(k=>{
-  const v = localStorage.getItem('mm8_'+k);
+  const v = localStorage.getItem('mm9_'+k);
   if(v !== null && $(k)) $(k).value = v;
-  if($(k)) $(k).addEventListener('change', ()=> localStorage.setItem('mm8_'+k, $(k).value));
+  if($(k)) $(k).addEventListener('change', ()=> localStorage.setItem('mm9_'+k, $(k).value));
 });
 
 $('logoFile').addEventListener('change', e=>{
@@ -712,25 +785,36 @@ function refreshCoversAndMeta(){
 
 function parseAndLoadQueue(goToTab=true){
   const raw = $('scriptInput').value.trim();
-  if(!raw){ $('statusText').textContent = 'Pega o sube un archivo .TXT primero.'; return; }
+  if(!raw){ $('statusText').textContent = 'Pega o sube un archivo .TXT primero.'; return null; }
   const parsed = parseScriptBatch(raw);
-  if(!parsed.length){ $('statusText').textContent = 'No se detectaron escenas válidas.'; return; }
+  if(!parsed.length){ $('statusText').textContent = 'No se detectaron escenas válidas.'; return null; }
+  // Reemplaza la cola limpia por los videos nuevos del guion actual (sin arrastrar videos anteriores)
   queue = parsed;
   renderAllTabs();
   previewProject(queue[0]);
-  $('statusText').textContent = `${queue.length} video(s) listos. Haz clic en las escenas para probarlas.`;
-  if(goToTab) switchTab('tab-meta');
+  $('statusText').textContent = `${queue.length} video(s) nuevos listos en cola.`;
+  if(goToTab) switchTab('tab-render');
+  return queue;
 }
 
 $('btnParse').addEventListener('click', ()=> parseAndLoadQueue(true));
+$('btnParseAndRenderNow').addEventListener('click', async ()=>{
+  const items = parseAndLoadQueue(false);
+  if(items && items.length){
+    await runBatch(items);
+  }
+});
 $('btnRegenMeta').addEventListener('click', refreshCoversAndMeta);
 
 function renderAllTabs(){
-  $('qCountBadge').textContent = queue.length;
+  const pendingQueue = queue.filter(q=> q.status !== 'done');
+  $('qCountBadge').textContent = pendingQueue.length;
   $('metaCountBadge').textContent = queue.length;
+  $('hCountBadge').textContent = historyItems.length;
   renderQueueUI();
   renderMetaTab();
   renderFbTab();
+  renderHistoryTab();
 }
 
 function renderMetaTab(){
@@ -971,40 +1055,113 @@ async function fixWebmDuration(blob, durationMs){
    5. COLA Y RENDERIZADO
 ============================================================================ */
 function renderQueueUI(){
-  $('qCountBadge').textContent = queue.length;
+  // Cola limpia: solo muestra videos pendientes o en proceso de renderizar
+  const pendingItems = queue.filter(q=> q.status !== 'done');
+  $('qCountBadge').textContent = pendingItems.length;
   const list = $('queueList');
   list.innerHTML = '';
-  $('btnDownloadAll').disabled = !queue.some(q=>q.videoUrl);
-  if(!queue.length){ list.innerHTML = `<div class="help-box">No hay videos en cola. Ve a <b>1. Guiones</b>.</div>`; return; }
+  $('btnDownloadAll').disabled = !historyItems.some(h=>h.videoUrl);
+  if(!pendingItems.length){
+    list.innerHTML = `<div class="help-box">La cola está limpia. Escribe o carga un guion en <b>1. Guiones</b> para renderizar un video nuevo; los ya generados están en <b>7. Historial</b>.</div>`;
+    return;
+  }
 
-  queue.forEach((item, i)=>{
+  pendingItems.forEach((item, i)=>{
     const div = document.createElement('div');
     div.className = 'q-item' + (item.status==='rendering' ? ' active' : '');
-    const badgeCls = item.status==='done' ? 'badge done' : item.status==='error' ? 'badge err' : 'badge';
-    const badgeTxt = item.status==='done' ? `Listo (${item.actualDur.toFixed(1)}s)` :
-                     item.status==='rendering' ? 'Renderizando...' : item.status==='error' ? 'Error' : 'Pendiente';
+    const badgeCls = item.status==='error' ? 'badge err' : 'badge';
+    const badgeTxt = item.status==='rendering' ? 'Renderizando...' : item.status==='error' ? 'Error' : 'Por renderizar';
     div.innerHTML = `
       <div class="q-head">
         <span class="q-title">${i+1}. ${escapeHtml(item.title)}</span>
         <span class="${badgeCls}">${badgeTxt}</span>
       </div>
-      <div class="q-meta">${item.scenes.length} escenas • Portada 9:16 lista • FB: ${item.fbStatus}</div>
+      <div class="q-meta">${item.scenes.length} escenas • Portada 9:16 lista</div>
       <div class="q-actions">
         <button type="button" data-act="prev">👁 Vista previa</button>
-        <button type="button" data-act="one">🎬 Renderizar</button>
-        <button type="button" data-act="meta">🏷 Metadatos</button>
-        ${item.videoUrl ? `<button type="button" class="ok" data-act="dl">⬇ Descargar</button>` : ''}
-        ${item.videoBlob ? `<button type="button" class="fb" data-act="fb">🚀 Publicar FB</button>` : ''}
+        <button type="button" class="primary" data-act="one">🎬 Renderizar ahora</button>
+        <button type="button" data-act="rm">✕ Quitar de cola</button>
       </div>
     `;
     div.querySelector('[data-act="prev"]').onclick = ()=> previewProject(item);
     div.querySelector('[data-act="one"]').onclick = ()=> runBatch([item]);
-    div.querySelector('[data-act="meta"]').onclick = ()=> switchTab('tab-meta');
-    if(item.videoUrl) div.querySelector('[data-act="dl"]').onclick = ()=> downloadItem(item);
-    if(item.videoBlob) div.querySelector('[data-act="fb"]').onclick = ()=> publishSingleToFacebook(item);
+    div.querySelector('[data-act="rm"]').onclick = ()=>{
+      queue = queue.filter(q=> q.id !== item.id);
+      renderAllTabs();
+    };
     list.appendChild(div);
   });
 }
+
+function renderHistoryTab(){
+  $('hCountBadge').textContent = historyItems.length;
+  const box = $('historyList');
+  if(!box) return;
+  box.innerHTML = '';
+  if(!historyItems.length){
+    box.innerHTML = `<div class="help-box">Aún no hay videos en el historial. Cuando renderices un video, aparecerá aquí con su video, portada y metadatos.</div>`;
+    return;
+  }
+
+  historyItems.forEach((item, idx)=>{
+    const card = document.createElement('div');
+    card.className = 'meta-card';
+    const createdStr = item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Reciente';
+    card.innerHTML = `
+      <div class="cover-box">
+        <img src="${item.coverDataUrl}" alt="Portada ${idx+1}"/>
+        <button type="button" class="dl-cov" style="width:100%;font-size:.72rem;padding:6px">⬇ Portada JPG</button>
+      </div>
+      <div class="meta-fields">
+        <div class="q-head">
+          <span class="q-title">${idx+1}. ${escapeHtml(item.title)}</span>
+          <span class="badge done">${(item.actualDur || 0).toFixed(1)}s • ${escapeHtml(createdStr)}</span>
+        </div>
+        ${item.videoUrl ? `<video src="${item.videoUrl}" controls style="width:100%;max-height:240px;border-radius:9px;background:#000"></video>` : ''}
+        <div>
+          <label>Título para publicar</label>
+          <input type="text" class="h-title" value="${escapeAttr(item.meta?.fb_title || item.title)}"/>
+        </div>
+        <div>
+          <label>Descripción y Hashtags</label>
+          <textarea rows="3" class="h-desc">${escapeHtml(item.meta?.fb_description || '')}</textarea>
+        </div>
+        <div class="meta-tags">Hashtags: ${(item.meta?.hashtags || []).join(' ')} • Estado FB: ${item.fbStatus || 'no_publicado'}</div>
+        <div class="q-actions">
+          ${item.videoUrl ? `<button type="button" class="ok dl-vid">⬇ Descargar Video</button>` : ''}
+          <button type="button" class="dl-cov">🖼 Descargar Portada</button>
+          ${item.videoBlob ? `<button type="button" class="fb pub-fb">🚀 Publicar en FB</button>` : ''}
+          <button type="button" class="warn del-hist">🗑 Eliminar</button>
+        </div>
+      </div>
+    `;
+    card.querySelector('.h-title').addEventListener('input', e=>{
+      if(!item.meta) item.meta = {};
+      item.meta.fb_title = e.target.value;
+      saveHistoryRecordToDb({ ...item, videoUrl: undefined });
+    });
+    card.querySelector('.h-desc').addEventListener('input', e=>{
+      if(!item.meta) item.meta = {};
+      item.meta.fb_description = e.target.value;
+      saveHistoryRecordToDb({ ...item, videoUrl: undefined });
+    });
+    card.querySelectorAll('.dl-cov').forEach(b=> b.onclick = ()=> downloadCover(item));
+    if(item.videoUrl) card.querySelector('.dl-vid').onclick = ()=> downloadItem(item);
+    if(item.videoBlob) card.querySelector('.pub-fb').onclick = ()=> publishSingleToFacebook(item);
+    card.querySelector('.del-hist').onclick = async ()=>{
+      historyItems = historyItems.filter(h=> h.id !== item.id);
+      await deleteHistoryRecordFromDb(item.id);
+      renderAllTabs();
+    };
+    box.appendChild(card);
+  });
+}
+
+$('btnClearHistory')?.addEventListener('click', async ()=>{
+  historyItems = [];
+  await clearHistoryDb();
+  renderAllTabs();
+});
 
 function slugify(s){ return s.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'_').replace(/^_|_$/g,'') || 'video_matematico'; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -1725,6 +1882,26 @@ async function renderSingleVideo(item){
       item.ext = 'webm';
       item.actualDur = measuredElapsed;
       item.status = 'done';
+      item.createdAt = Date.now();
+      const histRecord = {
+        id: item.id,
+        title: item.title,
+        hook: item.hook,
+        scenes: item.scenes,
+        meta: item.meta,
+        coverDataUrl: item.coverDataUrl || generateCoverDataUrl(item),
+        status: 'done',
+        fbStatus: item.fbStatus,
+        fbPostId: item.fbPostId,
+        videoBlob: fixedBlob,
+        videoUrl: item.videoUrl,
+        ext: item.ext,
+        actualDur: item.actualDur,
+        createdAt: item.createdAt
+      };
+      historyItems = [histRecord, ...historyItems.filter(h=> h.id !== item.id)];
+      queue = queue.filter(q=> q.id !== item.id);
+      await saveHistoryRecordToDb({ ...histRecord, videoUrl: undefined });
       resolve();
     };
   });
@@ -1768,7 +1945,7 @@ async function runBatch(targets){
   $('statusText').textContent = 'Producción finalizada con duración completa.';
 }
 
-$('btnRenderAll').addEventListener('click', ()=>{ if(!queue.length) parseAndLoadQueue(true); runBatch(queue); });
+$('btnRenderAll').addEventListener('click', ()=>{ const pending = queue.filter(q=> q.status !== 'done'); if(!pending.length){ const parsed = parseAndLoadQueue(false); if(parsed && parsed.length) runBatch(parsed); } else { runBatch(pending); } });
 $('btnStop').addEventListener('click', ()=>{ stopRequested = true; });
 
 function downloadItem(item){
@@ -1780,11 +1957,12 @@ function downloadItem(item){
 }
 
 $('btnDownloadAll').addEventListener('click', ()=>{
-  queue.filter(q=>q.videoUrl).forEach((item, i)=> setTimeout(()=> downloadItem(item), i * 450));
+  historyItems.filter(h=>h.videoUrl).forEach((item, i)=> setTimeout(()=> downloadItem(item), i * 450));
 });
 
 $('scriptInput').value = PRESETS.volumen;
 parseAndLoadQueue(false);
+loadHistoryFromDb();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
