@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#070E14"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="MathMotion"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+
+<title>MathMotion Studio v8 PWA — Dinamismo, Retención y Pizarra Pro</title>
+<style>
+:root{
+  --bg:#06080c;--card:#0c1118;--panel:#080c12;--border:#1b2636;--text:#e6edf7;--muted:#7a8ba6;
+  --accent:#38f2ff;--accent2:#ffd166;--ok:#06d6a0;--warn:#ff6b6b;--fb:#1877f2;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;padding:14px}
+.app-shell{max-width:1380px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+
+.topbar{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 16px;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px
+}
+.brand-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand-head h1{font-size:1.15rem;color:var(--accent)}
+.brand-head span{font-size:.76rem;color:var(--muted);background:#101926;padding:3px 9px;border-radius:99px;border:1px solid var(--border)}
+
+.tabs-nav{display:flex;flex-wrap:wrap;gap:6px}
+.tab-btn{
+  background:#0a1019;color:var(--muted);border:1px solid var(--border);border-radius:10px;
+  padding:8px 13px;font-size:.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s
+}
+.tab-btn:hover{color:#fff;border-color:#2b3d57}
+.tab-btn.active{
+  background:linear-gradient(135deg,rgba(56,242,255,.16),rgba(0,119,182,.22));
+  color:#fff;border-color:var(--accent);box-shadow:0 0 0 1px rgba(56,242,255,.15)
+}
+.tab-badge{background:#152234;color:var(--accent2);font-size:.7rem;padding:1px 7px;border-radius:99px;font-weight:700}
+
+.workspace{display:grid;grid-template-columns:1fr 348px;gap:14px;align-items:start}
+@media(max-width:980px){.workspace{grid-template-columns:1fr}}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
+.tab-pane{display:none;animation:fadeIn .18s ease}
+.tab-pane.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+.pane-title{font-size:1.02rem;font-weight:700;color:#fff;margin-bottom:4px}
+.pane-desc{font-size:.78rem;color:var(--muted);margin-bottom:16px}
+h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--accent2);margin:14px 0 8px}
+label{display:block;font-size:.76rem;color:var(--muted);margin-bottom:5px}
+input,select,textarea{
+  width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);
+  border-radius:9px;padding:9px 11px;font-size:.84rem;outline:none
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{line-height:1.45;font-family:ui-monospace,Consolas,monospace;font-size:.8rem}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+
+.preset-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.preset-chip{
+  background:#0d1622;border:1px solid #22344c;color:#cfe2f7;border-radius:99px;
+  padding:6px 12px;font-size:.75rem;font-weight:600;cursor:pointer;transition:.15s
+}
+.preset-chip:hover{border-color:var(--accent);color:#fff;background:#132235}
+
+button{
+  background:#132033;color:var(--text);border:1px solid var(--border);border-radius:9px;
+  padding:9px 14px;font-size:.82rem;font-weight:600;cursor:pointer;transition:.15s
+}
+button:hover{border-color:var(--accent);color:#fff}
+button.primary{background:linear-gradient(135deg,#00b4d8,#0077b6);border:none;color:#fff}
+button.fb{background:linear-gradient(135deg,#1877f2,#0d5bbd);border:none;color:#fff}
+button.ok{background:linear-gradient(135deg,#059669,#047857);border:none;color:#fff}
+button.warn{background:#2d1418;border-color:#5c232b;color:#ff8fa3}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions-bar{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+
+.palette-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px}
+.pal-chip{
+  background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:8px;
+  display:flex;align-items:center;gap:8px;font-size:.74rem
+}
+.swatch{width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,.22);flex-shrink:0}
+
+.queue-list{display:flex;flex-direction:column;gap:10px;max-height:580px;overflow-y:auto;padding-right:4px}
+.q-item{
+  background:var(--panel);border:1px solid var(--border);border-radius:11px;padding:13px;
+  display:flex;flex-direction:column;gap:8px
+}
+.q-item.active{border-color:var(--accent);box-shadow:0 0 0 1px rgba(56,242,255,.22)}
+.q-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.q-title{font-size:.9rem;font-weight:700;color:#fff}
+.badge{font-size:.7rem;padding:2px 8px;border-radius:99px;background:#162234;color:var(--accent)}
+.badge.done{background:#0b3326;color:var(--ok)}
+.badge.pub{background:#0d2c54;color:#7cc0ff}
+.badge.err{background:#38141a;color:var(--warn)}
+.q-meta{font-size:.75rem;color:var(--muted)}
+.q-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:2px}
+.q-actions button{padding:6px 10px;font-size:.76rem}
+
+.scene-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sc-pill{
+  background:#0d1622;border:1px solid var(--border);color:var(--muted);border-radius:8px;
+  padding:5px 10px;font-size:.73rem;cursor:pointer
+}
+.sc-pill:hover,.sc-pill.active{border-color:var(--accent2);color:#fff;background:#162233}
+
+.meta-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;
+  display:grid;grid-template-columns:140px 1fr;gap:14px;margin-bottom:12px;align-items:start
+}
+@media(max-width:640px){.meta-card{grid-template-columns:1fr}}
+.cover-box{display:flex;flex-direction:column;gap:7px;align-items:center}
+.cover-box img{
+  width:132px;height:234.6px;object-fit:cover;border-radius:9px;
+  border:1px solid var(--border);background:#081015
+}
+.meta-fields{display:flex;flex-direction:column;gap:8px}
+.meta-tags{font-size:.76rem;color:var(--accent);background:#0c1724;padding:8px 10px;border-radius:8px;border:1px solid #18293d}
+
+.preview-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;
+  display:flex;flex-direction:column;align-items:center;position:sticky;top:14px
+}
+.preview-label{
+  width:100%;display:flex;justify-content:space-between;align-items:center;
+  font-size:.74rem;color:var(--muted);margin-bottom:8px
+}
+canvas#cv{
+  width:288px;height:512px;border-radius:12px;background:#081015;display:block;
+  box-shadow:0 12px 32px rgba(0,0,0,.65);border:1px solid #1f2e42
+}
+.prog-wrap{width:100%;margin-top:10px}
+.prog{height:7px;background:#101824;border-radius:99px;overflow:hidden}
+.prog-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .1s}
+.status{font-size:.76rem;color:var(--muted);margin-top:7px;text-align:center;min-height:20px}
+
+.help-box{
+  font-size:.76rem;color:var(--muted);line-height:1.5;background:var(--panel);
+  border:1px dashed var(--border);border-radius:10px;padding:12px;margin-top:12px
+}
+code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:.75rem}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-head">
+      <h1>📐 MathMotion Studio</h1>
+      <span>v8 • PWA Instalable en Celular + GitHub Pages</span>
+    </div>
+    <nav class="tabs-nav" id="tabsNav">
+      <button type="button" class="tab-btn active" data-tab="tab-scripts">1. Guiones</button>
+      <button type="button" class="tab-btn" data-tab="tab-brand">2. Marca</button>
+      <button type="button" class="tab-btn" data-tab="tab-audio">3. Voz y Ritmo</button>
+      <button type="button" class="tab-btn" data-tab="tab-meta">
+        4. Metadatos y Portadas <span id="metaCountBadge" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-fb">5. Facebook</button>
+      <button type="button" class="tab-btn" data-tab="tab-render">
+        6. Cola y Render <span id="qCountBadge" class="tab-badge">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    <section class="card">
+
+      <!-- PESTAÑA 1: GUIONES -->
+      <div id="tab-scripts" class="tab-pane active">
+        <div class="pane-title">📄 Paso 1: Guiones Matemáticos (.TXT) y Plantillas Dinámicas</div>
+        <div class="pane-desc">Elige una plantilla rápida de alta retención o carga tu propio <code>.TXT</code>. Cada línea con <code>| fórmula</code> anima curvas 2D, despejes paso a paso, barras o figuras 3D.</div>
+
+        <label>Plantillas listas para probar (1 clic)</label>
+        <div class="preset-row">
+          <button type="button" class="preset-chip" data-preset="volumen">🧊 Geometría 3D y Barras</button>
+          <button type="button" class="preset-chip" data-preset="parabola">📈 Gráfica de Parábola y Raíces</button>
+          <button type="button" class="preset-chip" data-preset="ecuacion">⚡ Despeje Rápido de Ecuación</button>
+          <button type="button" class="preset-chip" data-preset="lote3">🎬 Lote Completo (3 Videos)</button>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label>Subir archivo .TXT masivo</label>
+            <input id="txtFile" type="file" accept=".txt,text/plain"/>
+          </div>
+          <div>
+            <label>Exportar guion actual</label>
+            <button id="btnSampleTxt" type="button" style="width:100%">⬇ Descargar Guion (.TXT)</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Editor de Guiones (separa cada video con <code>=== VIDEO ===</code>)</label>
+          <textarea id="scriptInput" rows="11"></textarea>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btnParse" class="primary" type="button">🔍 Interpretar Guiones, Metadatos y Portadas →</button>
+          <button id="btnClearScripts" type="button">🗑 Limpiar</button>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 2: MARCA -->
+      <div id="tab-brand" class="tab-pane">
+        <div class="pane-title">🎨 Paso 2: Marca de Agua y Estilo Pizarra</div>
+        <div class="pane-desc">Paleta oficial de pizarra matemática bloqueada para mantener coherencia visual en todos tus Reels y portadas.</div>
+
+        <h3>Paleta Oficial Bloqueada</h3>
+        <div class="palette-grid">
+          <div class="pal-chip"><span class="swatch" style="background:#0B1318"></span>Fondo Pizarra</div>
+          <div class="pal-chip"><span class="swatch" style="background:#F4F7FA"></span>Tiza Blanca</div>
+          <div class="pal-chip"><span class="swatch" style="background:#38F2FF"></span>Cian Fórmulas</div>
+          <div class="pal-chip"><span class="swatch" style="background:#FFD166"></span>Ámbar Resultado</div>
+          <div class="pal-chip"><span class="swatch" style="background:#06D6A0"></span>Verde Verificado</div>
+          <div class="pal-chip"><span class="swatch" style="background:#FF6B6B"></span>Coral Acento</div>
+        </div>
+
+        <h3>Logo / Marca de Agua</h3>
+        <div class="grid2">
+          <div>
+            <label>Texto de Marca</label>
+            <input id="brandText" value="@MatesVisuales"/>
+          </div>
+          <div>
+            <label>Logo PNG / SVG Transparente</label>
+            <input id="logoFile" type="file" accept="image/png,image/webp,image/svg+xml"/>
+          </div>
+        </div>
+        <div class="grid2" style="margin-top:10px">
+          <div>
+            <label>Ubicación</label>
+            <select id="logoPos">
+              <option value="top-right">Superior Derecha</option>
+              <option value="top-left">Superior Izquierda</option>
+              <option value="bottom-center">Inferior Centrado</option>
+            </select>
+          </div>
+          <div>
+            <label>Opacidad (%)</label>
+            <input id="logoAlpha" type="number" min="15" max="100" value="75"/>
+          </div>
+        </div>
+        <div class="actions-bar">
+          <button id="btnRemoveLogo" type="button">Quitar Logo PNG</button>
+          <button type="button" class="primary" onclick="refreshCoversAndMeta()">Actualizar Portadas y Metadatos</button>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 3: VOZ Y RITMO -->
+      <div id="tab-audio" class="tab-pane">
+        <div class="pane-title">🎙️ Paso 3: Voz ElevenLabs, Ritmo de Retención y Video 9:16</div>
+        <div class="pane-desc">Ajusta la duración, el nivel de dinamismo visual y la voz. Incluye reloj continuo de audio y reparación automática de duración exacta.</div>
+
+        <div class="grid2">
+          <div>
+            <label>ElevenLabs API Key</label>
+            <input id="elKey" type="password" placeholder="sk_... (vacío = sin voz)"/>
+          </div>
+          <div>
+            <label>Voice ID</label>
+            <input id="elVoice" value="pNInz6obpgDQGcFmaJgB"/>
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-top:12px">
+          <div>
+            <label>Duración Objetivo</label>
+            <select id="durTarget">
+              <option value="auto">Automática (según guion)</option>
+              <option value="30">30 segundos</option>
+              <option value="60">60 segundos</option>
+              <option value="90">90 segundos</option>
+              <option value="120">120 segundos</option>
+            </select>
+          </div>
+          <div>
+            <label>Resolución</label>
+            <select id="resSelect">
+              <option value="720">720×1280</option>
+              <option value="1080">1080×1920</option>
+            </select>
+          </div>
+          <div>
+            <label>FPS</label>
+            <select id="fpsSelect">
+              <option value="30">30 FPS</option>
+              <option value="60">60 FPS</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2" style="margin-top:12px">
+          <div>
+            <label>Estilo de Retención en Subtítulos</label>
+            <select id="retentionStyle">
+              <option value="pop">Pulso + Caja Resaltada (Alta Retención)</option>
+              <option value="clean">Texto Limpio con Resalte de Color</option>
+            </select>
+          </div>
+          <div>
+            <label>Efectos de Transición y Pulso</label>
+            <select id="motionLevel">
+              <option value="high">Dinámico Alto (Partículas + Zoom + Flash)</option>
+              <option value="medium">Equilibrado (Suave y Claro)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- PESTAÑA 4: METADATOS Y PORTADAS -->
+      <div id="tab-meta" class="tab-pane">
+        <div class="pane-title">🏷️ Paso 4: Metadatos y Portada 9:16 por Video</div>
+        <div class="pane-desc">Edita título SEO, descripción con hashtags y descarga cada portada JPG lista para Facebook Reels o Videos.</div>
+
+        <div class="actions-bar" style="margin-top:0;margin-bottom:14px">
+          <button id="btnRegenMeta" class="primary" type="button">✨ Regenerar Metadatos y Portadas</button>
+          <button id="btnExportMetaJson" type="button">⬇ Exportar Metadatos (.JSON)</button>
+          <button id="btnExportMetaCsv" type="button">⬇ Exportar Metadatos (.CSV)</button>
+          <button id="btnDownloadAllCovers" class="ok" type="button">🖼 Descargar Todas las Portadas</button>
+        </div>
+
+        <div id="metaList" class="queue-list"></div>
+      </div>
+
+      <!-- PESTAÑA 5: FACEBOOK -->
+      <div id="tab-fb" class="tab-pane">
+        <div class="pane-title">📘 Paso 5: Publicación en Facebook Page</div>
+        <div class="pane-desc">Conecta el ID y Page Access Token de tu Página de Facebook y publica Reels o Videos con sus metadatos directamente desde la app.</div>
+
+        <div class="grid2">
+          <div>
+            <label>Facebook Page ID</label>
+            <input id="fbPageId" placeholder="Ej. 1755847768034402"/>
+          </div>
+          <div>
+            <label>Page Access Token</label>
+            <input id="fbToken" type="password" placeholder="EAAG..."/>
+          </div>
+        </div>
+
+        <div class="grid3" style="margin-top:12px">
+          <div>
+            <label>Formato en Facebook</label>
+            <select id="fbPublishType">
+              <option value="reel">Reel de Facebook (/video_reels)</option>
+              <option value="video">Video en Feed (/videos)</option>
+            </select>
+          </div>
+          <div>
+            <label>Graph API Versión</label>
+            <select id="fbApiVer">
+              <option value="v27.0">v27.0 (Actual)</option>
+              <option value="v25.0">v25.0</option>
+            </select>
+          </div>
+          <div>
+            <label>Programación (Opcional)</label>
+            <input id="fbScheduleUnix" placeholder="Unix timestamp (vacío = publicar ya)"/>
+          </div>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btnTestFbToken" type="button">🔌 Verificar Conexión con Página</button>
+          <button id="btnPublishAllFb" class="fb" type="button">🚀 Publicar Todos los Videos Listos en Facebook</button>
+        </div>
+
+        <div id="fbPublishList" class="queue-list" style="margin-top:14px"></div>
+      </div>
+
+      <!-- PESTAÑA 6: COLA Y RENDERIZADO -->
+      <div id="tab-render" class="tab-pane">
+        <div class="pane-title">🎬 Paso 6: Cola de Producción y Descarga</div>
+        <div class="pane-desc">Renderiza uno por uno o en lote completo. Cada video incluye pista de audio continua y cabecera de duración exacta reparada.</div>
+
+        <div class="actions-bar" style="margin-top:0;margin-bottom:14px">
+          <button id="btnRenderAll" class="primary" type="button">▶ Producir Todos los Videos</button>
+          <button id="btnStop" class="warn" type="button" disabled>⏹ Detener</button>
+          <button id="btnDownloadAll" class="ok" type="button" disabled>⬇ Descargar Todos los Videos</button>
+        </div>
+
+        <div id="queueList" class="queue-list"></div>
+      </div>
+
+    </section>
+
+    <aside class="preview-card">
+      <div class="preview-label">
+        <span>Vista Previa Pizarra 9:16</span>
+        <span id="previewTag" style="color:var(--accent)">En vivo</span>
+      </div>
+      <canvas id="cv" width="720" height="1280"></canvas>
+      <div id="sceneSelector" class="scene-pills"></div>
+      <div class="prog-wrap">
+        <div class="prog"><div id="progBar" class="prog-bar"></div></div>
+        <div id="statusText" class="status">Listo.</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+function switchTab(tabId){
+  document.querySelectorAll('.tab-btn').forEach(b=> b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.tab-pane').forEach(p=> p.classList.toggle('active', p.id === tabId));
+  if(tabId === 'tab-meta') renderMetaTab();
+  if(tabId === 'tab-fb') renderFbTab();
+}
+document.querySelectorAll('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
+
+const PALETTE = Object.freeze({
+  bgTop: '#070E14', bgBottom: '#0E1B24',
+  gridMinor: 'rgba(56, 242, 255, 0.05)', gridMajor: 'rgba(56, 242, 255, 0.12)',
+  chalkWhite: '#F4F7FA', chalkMuted: '#93A8BE',
+  cyan: '#38F2FF', amber: '#FFD166', green: '#06D6A0', coral: '#FF6B6B',
+  panelBg: 'rgba(10, 20, 29, 0.88)', panelBorder: 'rgba(56, 242, 255, 0.36)'
+});
+
+const $ = id => document.getElementById(id);
+let queue = [];
+let stopRequested = false;
+let isRendering = false;
+let logoImg = null;
+let previewAnimId = null;
+let activePreviewItem = null;
+
+['brandText','logoPos','logoAlpha','elKey','elVoice','durTarget','resSelect','fpsSelect','retentionStyle','motionLevel','fbPageId','fbToken','fbPublishType','fbApiVer','fbScheduleUnix'].forEach(k=>{
+  const v = localStorage.getItem('mm8_'+k);
+  if(v !== null && $(k)) $(k).value = v;
+  if($(k)) $(k).addEventListener('change', ()=> localStorage.setItem('mm8_'+k, $(k).value));
+});
+
+$('logoFile').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  img.onload = ()=>{ logoImg = img; refreshCoversAndMeta(); };
+  img.src = URL.createObjectURL(file);
+});
+
+$('btnRemoveLogo').addEventListener('click', ()=>{
+  logoImg = null;
+  $('logoFile').value = '';
+  refreshCoversAndMeta();
+});
+
+$('txtFile').addEventListener('change', async e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  $('scriptInput').value = await file.text();
+  parseAndLoadQueue(true);
+});
+
+$('btnClearScripts').addEventListener('click', ()=>{ $('scriptInput').value = ''; });
+
+const PRESETS = {
+  volumen: `=== VIDEO ===
+TITULO: El volumen de una esfera vs un cilindro
+DURACION: 30
+GANCHO: ¿Por qué una esfera cabe 2/3 en un cilindro?
+LINEA: Imagina una esfera perfecta inscrita dentro de un cilindro con el mismo radio y altura. | esfera
+LINEA: Arquímedes demostró que el volumen de la esfera equivale al 67% del cilindro. | Esfera: 67%, Cilindro: 100%
+LINEA: Su fórmula es cuatro tercios de pi por el radio al cubo, sin importar su tamaño. | V = (4/3)πr³`,
+
+  parabola: `=== VIDEO ===
+TITULO: Cómo leer una parábola y sus raíces en 30s
+DURACION: 30
+GANCHO: Domina f(x) = x^2 - 4 en segundos
+LINEA: Esta parábola abre hacia arriba porque el coeficiente de x al cuadrado es positivo. | f(x) = x^2 - 4
+LINEA: Cuando x vale cero, el vértice toca el eje vertical en menos cuatro. | f(0) = -4
+LINEA: Igualando a cero y factorizando, encontramos las dos raíces en menos dos y más dos. | x^2 - 4 = 0 -> x = ±2`,
+
+  ecuacion: `=== VIDEO ===
+TITULO: Despeja ecuaciones lineales sin equivocarte
+DURACION: 30
+GANCHO: Truco rápido para despejar x
+LINEA: Partimos de una ecuación con términos semejantes en ambos lados. | 5x - 3 = 2x + 9
+LINEA: Agrupamos las x a la izquierda y los números a la derecha cambiando signos. | 5x - 3 = 2x + 9 -> 3x = 12
+LINEA: Dividimos entre tres y comprobamos sustituyendo x igual a cuatro. | 3x = 12 -> x = 4`,
+
+  lote3: `=== VIDEO ===
+TITULO: El volumen de una esfera vs un cilindro
+DURACION: 30
+GANCHO: ¿Por qué una esfera cabe 2/3 en un cilindro?
+LINEA: Imagina una esfera perfecta inscrita dentro de un cilindro con el mismo radio y altura. | esfera
+LINEA: Arquímedes demostró que el volumen de la esfera equivale al 67% del cilindro. | Esfera: 67%, Cilindro: 100%
+LINEA: Su fórmula es cuatro tercios de pi por el radio al cubo, sin importar su tamaño. | V = (4/3)πr³
+
+=== VIDEO ===
+TITULO: Cómo leer una parábola y sus raíces en 30s
+DURACION: 30
+GANCHO: Domina f(x) = x^2 - 4 en segundos
+LINEA: Esta parábola abre hacia arriba porque el coeficiente de x al cuadrado es positivo. | f(x) = x^2 - 4
+LINEA: Cuando x vale cero, el vértice toca el eje vertical en menos cuatro. | f(0) = -4
+LINEA: Igualando a cero y factorizando, encontramos las dos raíces en menos dos y más dos. | x^2 - 4 = 0 -> x = ±2
+
+=== VIDEO ===
+TITULO: Despeja ecuaciones lineales sin equivocarte
+DURACION: 30
+GANCHO: Truco rápido para despejar x
+LINEA: Partimos de una ecuación con términos semejantes en ambos lados. | 5x - 3 = 2x + 9
+LINEA: Agrupamos las x a la izquierda y los números a la derecha cambiando signos. | 5x - 3 = 2x + 9 -> 3x = 12
+LINEA: Dividimos entre tres y comprobamos sustituyendo x igual a cuatro. | 3x = 12 -> x = 4`
+};
+
+document.querySelectorAll('.preset-chip').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    $('scriptInput').value = PRESETS[btn.dataset.preset] || PRESETS.lote3;
+    parseAndLoadQueue(false);
+  });
+});
+
+$('btnSampleTxt').addEventListener('click', ()=>{
+  const txt = $('scriptInput').value.trim() || PRESETS.lote3;
+  const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'guiones_matematicas_v6.txt';
+  a.click();
+});
+
+function formatMathSubtitles(text){
+  if(!text) return '';
+  return text
+    .replace(/\bequis\s+al\s+cuadrado\b/gi, 'x²')
+    .replace(/\bx\s+al\s+cuadrado\b/gi, 'x²')
+    .replace(/\bequis\s+al\s+cubo\b/gi, 'x³')
+    .replace(/\bx\s+al\s+cubo\b/gi, 'x³')
+    .replace(/\bequis\b/gi, 'x')
+    .replace(/\byé\b|\bye\b/gi, 'y')
+    .replace(/\bzeta\b/gi, 'z')
+    .replace(/\bpi\b/gi, 'π')
+    .replace(/\bmás\s+menos\b/gi, '±')
+    .replace(/\bmenos\s+(-?\d+|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/gi, (_, n)=> '-' + wordToNum(n))
+    .replace(/\bmás\s+(-?\d+|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b/gi, (_, n)=> '+' + wordToNum(n));
+}
+
+function wordToNum(w){
+  const map = {
+    'cero':'0','uno':'1','una':'1','dos':'2','tres':'3','cuatro':'4',
+    'cinco':'5','seis':'6','siete':'7','ocho':'8','nueve':'9','diez':'10'
+  };
+  return map[String(w).toLowerCase()] || w;
+}
+
+/* ============================================================================
+   1. DETECTOR DE FÓRMULAS
+============================================================================ */
+function detectFromSource(src, fallbackLabel){
+  const lower = src.toLowerCase();
+  const barPairs = [...src.matchAll(/([A-Za-zÁÉÍÓÚáéíóúñÑ0-9.+_-]+)\s*:\s*(-?\d+(?:\.\d+)?)%?/g)];
+  if(barPairs.length >= 2){
+    return { mode:'bars', items: barPairs.map(m=>({ label:m[1], val:parseFloat(m[2]) })), raw:src };
+  }
+  const fnMatch = src.match(/(?:f\(x\)|y)\s*=\s*([^|;]+)/i);
+  if(fnMatch){
+    const evaluator = compileMathFn(fnMatch[1].trim());
+    if(evaluator) return { mode:'graph', exprText: formatMathSubtitles(src), fn: evaluator, raw:src };
+  }
+  if(src.includes('->') || src.includes('=>')){
+    return { mode:'solve', steps: src.split(/->|=>/).map(s=>formatMathSubtitles(s.trim())).filter(Boolean), raw:src };
+  }
+  if(/[=+\-*/^√π∫∑<>≤≥]/.test(src) && src.length <= 90){
+    return { mode:'equation', equation: formatMathSubtitles(src), raw:src };
+  }
+  const pctMatch = src.match(/(\d+(?:\.\d+)?)\s*%/);
+  if(pctMatch && !src.includes('=')){
+    return { mode:'counter', target:parseFloat(pctMatch[1]), suffix:'%', label:fallbackLabel.slice(0,42), raw:src };
+  }
+  const shapes3d = [
+    {key:'cubo', type:'cube', label:'Cubo (a³)'},
+    {key:'esfera', type:'sphere', label:'Esfera (4/3 πr³)'},
+    {key:'piramide', type:'pyramid', label:'Pirámide (⅓ Ab·h)'},
+    {key:'pirámide', type:'pyramid', label:'Pirámide (⅓ Ab·h)'},
+    {key:'cono', type:'cone', label:'Cono (⅓ πr²h)'},
+    {key:'toroide', type:'torus', label:'Toroide 3D'},
+    {key:'cilindro', type:'cylinder', label:'Cilindro (πr²h)'}
+  ];
+  for(const s of shapes3d){
+    if(lower.includes(s.key)) return { mode:'geo3d', shape:s.type, label: formatMathSubtitles(src) || s.label, raw:src };
+  }
+  return null;
+}
+
+function analyzeMathVisual(spokenText, explicitFormula=''){
+  if(explicitFormula && explicitFormula.trim()){
+    const fromFormula = detectFromSource(explicitFormula.trim(), spokenText);
+    if(fromFormula) return fromFormula;
+    return { mode:'concept', text: formatMathSubtitles(explicitFormula.trim()), raw: explicitFormula.trim() };
+  }
+  const fromSpoken = detectFromSource(spokenText.trim(), spokenText);
+  if(fromSpoken) return fromSpoken;
+  const inlineEq = spokenText.match(/([a-zA-Z0-9()^√π+\-*/.\s]+=[^,.]+)/);
+  if(inlineEq) return { mode:'equation', equation:formatMathSubtitles(inlineEq[1].trim()), raw:inlineEq[1].trim() };
+  const words = formatMathSubtitles(spokenText).replace(/[.,;:!?]/g,'').split(/\s+/).filter(w=>w.length>2);
+  return { mode:'concept', text: words.slice(0,4).join(' ').toUpperCase() || 'MATEMÁTICAS', raw:spokenText };
+}
+
+function compileMathFn(expr){
+  try{
+    let js = expr.toLowerCase()
+      .replace(/\^/g,'**').replace(/(\d)(x)/g,'$1*$2')
+      .replace(/\b(sin|cos|tan|sqrt|abs|log|exp)\b/g,'Math.$1')
+      .replace(/\bpi\b/g,'Math.PI').replace(/\be\b/g,'Math.E');
+    if(/[^0-9x+\-*/().,MathPIE\s]/.test(js.replace(/Math\.(sin|cos|tan|sqrt|abs|log|exp|PI|E)/g,''))) return null;
+    const fn = new Function('x', `try { const v = (${js}); return Number.isFinite(v) ? v : NaN; } catch(e){ return NaN; }`);
+    fn(1);
+    return fn;
+  }catch(e){ return null; }
+}
+
+/* ============================================================================
+   2. METADATOS Y PORTADA 9:16
+============================================================================ */
+function buildFacebookMetadata(title, hook, scenes){
+  const formulas = scenes.map(s=>s.formula || s.visual.raw).filter(Boolean);
+  const modes = [...new Set(scenes.map(s=>s.visual.mode))];
+  const baseTags = ['#Matematicas', '#MatematicaVisual', '#AprendeEnReels', '#Educacion', '#Ciencia', '#TrucosMatematicos'];
+  const topicTags = [];
+  const blob = `${title} ${hook} ${scenes.map(s=>s.text).join(' ')}`.toLowerCase();
+  if(blob.includes('ecuacion') || blob.includes('despej') || modes.includes('solve') || modes.includes('equation')) topicTags.push('#Algebra', '#Ecuaciones');
+  if(blob.includes('parabola') || blob.includes('funcion') || modes.includes('graph')) topicTags.push('#Funciones', '#Graficas');
+  if(blob.includes('esfera') || blob.includes('cilindro') || blob.includes('cubo') || modes.includes('geo3d')) topicTags.push('#Geometria', '#Volumen3D');
+  const hashtags = [...new Set([...topicTags, ...baseTags])].slice(0, 8);
+
+  const summaryLines = scenes.slice(0,3).map(s=>`• ${s.subText || s.text}`).join('\n');
+  const fbTitle = hook.length > 85 ? hook.slice(0,82) + '...' : hook;
+  const fbDescription = `${title}\n\n${summaryLines}\n\nFórmulas clave: ${formulas.slice(0,4).join(' | ') || 'Demostración visual'}\n\n${hashtags.join(' ')}`;
+
+  return { fb_title: fbTitle, fb_description: fbDescription, hashtags, keywords: ['matemáticas', 'fórmulas', ...modes], category: 'Education' };
+}
+
+function generateCoverDataUrl(item){
+  const W = 720, H = 1280;
+  const off = document.createElement('canvas');
+  off.width = W; off.height = H;
+  const ctx = off.getContext('2d');
+  drawBackdrop(ctx, W, H, 1.2);
+  drawHeader(ctx, W, H, item.hook, 1, item.scenes.length);
+  const firstVis = item.scenes[0]?.visual || { mode:'concept', text:item.title };
+  drawMathStage(ctx, W, Math.round(H*0.21), Math.round(H*0.48), firstVis, 0.92, 1.4);
+
+  const bannerY = Math.round(H * 0.72);
+  ctx.fillStyle = 'rgba(255, 209, 102, 0.16)';
+  ctx.strokeStyle = PALETTE.amber;
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, W*0.07, bannerY, W*0.86, Math.round(H*0.13), 18);
+  ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = PALETTE.chalkWhite;
+  ctx.font = `800 ${Math.round(W*0.044)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  fitText(ctx, item.title, W/2, bannerY + Math.round(H*0.065), W*0.78);
+
+  drawWatermark(ctx, W, H);
+  return off.toDataURL('image/jpeg', 0.92);
+}
+
+function parseScriptBatch(rawText){
+  const blocks = rawText.split(/===\s*VIDEO\s*===/i).map(b=>b.trim()).filter(Boolean);
+  const items = [];
+  blocks.forEach((block, idx)=>{
+    const lines = block.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+    let title = `Video Matemático #${idx+1}`;
+    let hook = '';
+    let dur = 0;
+    const scenes = [];
+
+    for(const line of lines){
+      if(/^TITULO\s*:/i.test(line)) title = line.replace(/^TITULO\s*:/i,'').trim();
+      else if(/^GANCHO\s*:/i.test(line)) hook = line.replace(/^GANCHO\s*:/i,'').trim();
+      else if(/^DURACION\s*:/i.test(line)) dur = parseFloat(line.replace(/^DURACION\s*:/i,'').trim()) || 0;
+      else {
+        const content = /^LINEA\s*:/i.test(line) ? line.replace(/^LINEA\s*:/i,'').trim() : line;
+        const [spoken, formula] = content.split('|').map(s=>s.trim());
+        if(spoken){
+          const subText = formatMathSubtitles(spoken);
+          scenes.push({ text: spoken, subText, formula: formula || '', visual: analyzeMathVisual(spoken, formula || '') });
+        }
+      }
+    }
+    if(scenes.length){
+      const finalHook = hook || title;
+      const item = {
+        id: 'vid_' + Date.now() + '_' + idx,
+        title, hook: finalHook, requestedDur: dur, scenes,
+        meta: buildFacebookMetadata(title, finalHook, scenes),
+        coverDataUrl: null,
+        status: 'pending', fbStatus: 'no_publicado', fbPostId: null,
+        videoUrl: null, videoBlob: null, ext: 'webm', actualDur: 0
+      };
+      item.coverDataUrl = generateCoverDataUrl(item);
+      items.push(item);
+    }
+  });
+  return items;
+}
+
+function refreshCoversAndMeta(){
+  queue.forEach(item=>{ item.coverDataUrl = generateCoverDataUrl(item); });
+  renderMetaTab();
+  renderFbTab();
+  if(activePreviewItem && !isRendering) previewProject(activePreviewItem);
+}
+
+function parseAndLoadQueue(goToTab=true){
+  const raw = $('scriptInput').value.trim();
+  if(!raw){ $('statusText').textContent = 'Pega o sube un archivo .TXT primero.'; return; }
+  const parsed = parseScriptBatch(raw);
+  if(!parsed.length){ $('statusText').textContent = 'No se detectaron escenas válidas.'; return; }
+  queue = parsed;
+  renderAllTabs();
+  previewProject(queue[0]);
+  $('statusText').textContent = `${queue.length} video(s) listos. Haz clic en las escenas para probarlas.`;
+  if(goToTab) switchTab('tab-meta');
+}
+
+$('btnParse').addEventListener('click', ()=> parseAndLoadQueue(true));
+$('btnRegenMeta').addEventListener('click', refreshCoversAndMeta);
+
+function renderAllTabs(){
+  $('qCountBadge').textContent = queue.length;
+  $('metaCountBadge').textContent = queue.length;
+  renderQueueUI();
+  renderMetaTab();
+  renderFbTab();
+}
+
+function renderMetaTab(){
+  const box = $('metaList');
+  box.innerHTML = '';
+  if(!queue.length){
+    box.innerHTML = `<div class="help-box">Interpreta un guion en <b>1. Guiones</b> para ver los metadatos y portadas.</div>`;
+    return;
+  }
+  queue.forEach((item, idx)=>{
+    const card = document.createElement('div');
+    card.className = 'meta-card';
+    card.innerHTML = `
+      <div class="cover-box">
+        <img src="${item.coverDataUrl}" alt="Portada ${idx+1}"/>
+        <button type="button" class="dl-cov" style="width:100%;font-size:.72rem;padding:6px">⬇ Portada JPG</button>
+      </div>
+      <div class="meta-fields">
+        <div>
+          <label>Título en Facebook (${idx+1})</label>
+          <input type="text" class="m-title" value="${escapeAttr(item.meta.fb_title)}"/>
+        </div>
+        <div>
+          <label>Descripción + Hashtags</label>
+          <textarea rows="4" class="m-desc">${escapeHtml(item.meta.fb_description)}</textarea>
+        </div>
+        <div class="meta-tags">Hashtags: ${item.meta.hashtags.join(' ')}</div>
+      </div>
+    `;
+    card.querySelector('.m-title').addEventListener('input', e=> item.meta.fb_title = e.target.value);
+    card.querySelector('.m-desc').addEventListener('input', e=> item.meta.fb_description = e.target.value);
+    card.querySelector('.dl-cov').addEventListener('click', ()=> downloadCover(item));
+    box.appendChild(card);
+  });
+}
+
+function downloadCover(item){
+  const a = document.createElement('a');
+  a.href = item.coverDataUrl;
+  a.download = `${slugify(item.title)}_portada_9x16.jpg`;
+  a.click();
+}
+
+$('btnDownloadAllCovers').addEventListener('click', ()=>{
+  queue.forEach((item, i)=> setTimeout(()=> downloadCover(item), i * 350));
+});
+
+$('btnExportMetaJson').addEventListener('click', ()=>{
+  const payload = queue.map((q, i)=>({ index: i+1, title: q.title, cover_file: `${slugify(q.title)}_portada_9x16.jpg`, ...q.meta }));
+  triggerDownload(JSON.stringify(payload, null, 2), 'metadatos_facebook_videos.json', 'application/json');
+});
+
+$('btnExportMetaCsv').addEventListener('click', ()=>{
+  const rows = [['index','title','fb_title','fb_description','hashtags','cover_file']];
+  queue.forEach((q, i)=>{
+    rows.push([i+1, q.title, q.meta.fb_title, q.meta.fb_description.replace(/\n/g,' '), q.meta.hashtags.join(' '), `${slugify(q.title)}_portada_9x16.jpg`]);
+  });
+  const csv = rows.map(r=> r.map(c=> `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  triggerDownload(csv, 'metadatos_facebook_videos.csv', 'text/csv;charset=utf-8');
+});
+
+function triggerDownload(content, filename, mime){
+  const blob = new Blob([content], {type:mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+/* ============================================================================
+   3. FACEBOOK GRAPH API
+============================================================================ */
+function renderFbTab(){
+  const box = $('fbPublishList');
+  box.innerHTML = '';
+  if(!queue.length){
+    box.innerHTML = `<div class="help-box">No hay videos cargados para publicar.</div>`;
+    return;
+  }
+  queue.forEach((item, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'q-item';
+    const isVideoReady = Boolean(item.videoBlob);
+    const fbBadge = item.fbStatus === 'published' ? `<span class="badge pub">Publicado (${item.fbPostId || 'OK'})</span>` :
+                    item.fbStatus === 'error' ? `<span class="badge err">Error FB</span>` :
+                    `<span class="badge">${isVideoReady ? `Video Listo (${item.actualDur.toFixed(1)}s)` : 'Falta Renderizar Video'}</span>`;
+    div.innerHTML = `
+      <div class="q-head">
+        <span class="q-title">${idx+1}. ${escapeHtml(item.meta.fb_title)}</span>
+        ${fbBadge}
+      </div>
+      <div class="q-meta">${escapeHtml(item.meta.fb_description.split('\n')[0])}</div>
+      <div class="q-actions">
+        <button type="button" class="fb pub-one" ${!isVideoReady ? 'disabled' : ''}>🚀 Publicar en Facebook</button>
+        <button type="button" class="dl-cov">🖼 Bajar Portada</button>
+        ${item.videoUrl ? `<button type="button" class="ok dl-vid">⬇ Bajar Video</button>` : ''}
+      </div>
+    `;
+    div.querySelector('.pub-one').onclick = ()=> publishSingleToFacebook(item);
+    div.querySelector('.dl-cov').onclick = ()=> downloadCover(item);
+    if(item.videoUrl) div.querySelector('.dl-vid').onclick = ()=> downloadItem(item);
+    box.appendChild(div);
+  });
+}
+
+$('btnTestFbToken').addEventListener('click', async ()=>{
+  const pageId = $('fbPageId').value.trim();
+  const token = $('fbToken').value.trim();
+  const ver = $('fbApiVer').value;
+  if(!pageId || !token){ $('statusText').textContent = 'Ingresa Page ID y Page Access Token primero.'; return; }
+  try{
+    const r = await fetch(`https://graph.facebook.com/${ver}/${encodeURIComponent(pageId)}?fields=name,id&access_token=${encodeURIComponent(token)}`);
+    const data = await r.json();
+    $('statusText').textContent = data.name ? `Conectado a Página: ${data.name} (ID ${data.id})` : `Error FB: ${data.error?.message || 'Token inválido'}`;
+  }catch(e){ $('statusText').textContent = 'No se pudo conectar (revisa red o CORS).'; }
+});
+
+async function publishSingleToFacebook(item){
+  const pageId = $('fbPageId').value.trim();
+  const token = $('fbToken').value.trim();
+  const ver = $('fbApiVer').value;
+  const pubType = $('fbPublishType').value;
+  const sched = $('fbScheduleUnix').value.trim();
+  if(!pageId || !token){ $('statusText').textContent = 'Configura Page ID y Page Access Token en la pestaña Facebook.'; switchTab('tab-fb'); return; }
+  if(!item.videoBlob){ $('statusText').textContent = `Primero renderiza el video "${item.title}".`; return; }
+
+  $('statusText').textContent = `Subiendo "${item.title}" a Facebook...`;
+  try{
+    let postId = '';
+    if(pubType === 'reel'){
+      const startRes = await fetch(`https://graph.facebook.com/${ver}/${encodeURIComponent(pageId)}/video_reels`,{
+        method:'POST', headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ upload_phase:'start', access_token: token })
+      });
+      const startData = await startRes.json();
+      if(!startData.upload_url || !startData.video_id) throw new Error(startData.error?.message || 'No se pudo iniciar sesión de Reel');
+
+      const upRes = await fetch(startData.upload_url, {
+        method:'POST', headers:{ 'Authorization': `OAuth ${token}`, 'offset': '0', 'file_size': String(item.videoBlob.size) },
+        body: item.videoBlob
+      });
+      const upData = await upRes.json();
+      if(!upRes.ok && upData.success === false) throw new Error(upData.error?.message || 'Fallo al subir archivo');
+
+      const finishBody = new URLSearchParams({
+        access_token: token, video_id: startData.video_id, upload_phase: 'finish',
+        video_state: sched ? 'SCHEDULED' : 'PUBLISHED',
+        title: item.meta.fb_title, description: item.meta.fb_description
+      });
+      if(sched) finishBody.append('scheduled_publish_time', sched);
+      const finRes = await fetch(`https://graph.facebook.com/${ver}/${encodeURIComponent(pageId)}/video_reels`,{ method:'POST', body: finishBody });
+      const finData = await finRes.json();
+      if(!finRes.ok || finData.error) throw new Error(finData.error?.message || 'Error al finalizar Reel');
+      postId = startData.video_id;
+    } else {
+      const fd = new FormData();
+      fd.append('access_token', token); fd.append('title', item.meta.fb_title);
+      fd.append('description', item.meta.fb_description);
+      fd.append('source', item.videoBlob, `${slugify(item.title)}.${item.ext}`);
+      if(sched){ fd.append('published', 'false'); fd.append('scheduled_publish_time', sched); }
+      const vRes = await fetch(`https://graph.facebook.com/${ver}/${encodeURIComponent(pageId)}/videos`,{ method:'POST', body: fd });
+      const vData = await vRes.json();
+      if(!vRes.ok || vData.error) throw new Error(vData.error?.message || 'Error al subir video');
+      postId = vData.id || vData.post_id || 'Publicado';
+    }
+    item.fbStatus = 'published'; item.fbPostId = postId;
+    renderFbTab();
+    $('statusText').textContent = `Publicado en Facebook: "${item.title}" (ID ${postId}).`;
+  }catch(err){
+    item.fbStatus = 'error'; renderFbTab();
+    $('statusText').textContent = `Error al publicar en Facebook: ${err.message}`;
+  }
+}
+
+$('btnPublishAllFb').addEventListener('click', async ()=>{
+  const readyItems = queue.filter(q=> q.videoBlob && q.fbStatus !== 'published');
+  if(!readyItems.length){ $('statusText').textContent = 'No hay videos renderizados pendientes de publicar.'; return; }
+  for(const it of readyItems) await publishSingleToFacebook(it);
+});
+
+/* ============================================================================
+   4. PARCHE DE DURACIÓN EXACTA WEBM/EBML
+============================================================================ */
+async function fixWebmDuration(blob, durationMs){
+  try{
+    const buf = await blob.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let infoIdx = -1;
+    const limit = Math.min(bytes.length - 16, 4096);
+    for(let i = 0; i < limit; i++){
+      if(bytes[i] === 0x15 && bytes[i+1] === 0x49 && bytes[i+2] === 0xA9 && bytes[i+3] === 0x66){ infoIdx = i; break; }
+    }
+    if(infoIdx === -1) return blob;
+
+    let pos = infoIdx + 4;
+    const first = bytes[pos];
+    let vintLen = 1, mask = 0x80;
+    while(vintLen <= 8 && (first & mask) === 0){ vintLen++; mask >>= 1; }
+    let infoSize = first & (mask - 1);
+    for(let k = 1; k < vintLen; k++) infoSize = (infoSize * 256) + bytes[pos + k];
+    pos += vintLen;
+    const infoEnd = Math.min(bytes.length, pos + infoSize);
+
+    let timecodeScale = 1000000, durOffset = -1, durSize = 0, scan = pos;
+    while(scan < infoEnd - 4){
+      if(bytes[scan] === 0x2A && bytes[scan+1] === 0xD7 && bytes[scan+2] === 0xB1){
+        const sz = bytes[scan+3] & 0x7F;
+        let val = 0;
+        for(let k = 0; k < sz; k++) val = (val * 256) + bytes[scan + 4 + k];
+        if(val > 0) timecodeScale = val;
+        scan += 4 + sz;
+      } else if(bytes[scan] === 0x44 && bytes[scan+1] === 0x89){
+        durOffset = scan + 3; durSize = bytes[scan+2] & 0x7F; break;
+      } else { scan++; }
+    }
+
+    const scaledDur = (durationMs * 1000000) / timecodeScale;
+    if(durOffset !== -1 && (durSize === 4 || durSize === 8)){
+      const dv = new DataView(buf);
+      if(durSize === 8) dv.setFloat64(durOffset, scaledDur, false);
+      else dv.setFloat32(durOffset, scaledDur, false);
+      return new Blob([buf], { type: blob.type });
+    }
+    if(vintLen === 1 && (infoSize + 11) < 126){
+      const out = new Uint8Array(bytes.length + 11);
+      out.set(bytes.subarray(0, pos), 0);
+      out[infoIdx + 4] = 0x80 | (infoSize + 11);
+      out[pos] = 0x44; out[pos+1] = 0x89; out[pos+2] = 0x88;
+      new DataView(out.buffer).setFloat64(pos + 3, scaledDur, false);
+      out.set(bytes.subarray(pos), pos + 11);
+      return new Blob([out], { type: blob.type });
+    }
+    return blob;
+  }catch(e){ return blob; }
+}
+
+/* ============================================================================
+   5. COLA Y RENDERIZADO
+============================================================================ */
+function renderQueueUI(){
+  $('qCountBadge').textContent = queue.length;
+  const list = $('queueList');
+  list.innerHTML = '';
+  $('btnDownloadAll').disabled = !queue.some(q=>q.videoUrl);
+  if(!queue.length){ list.innerHTML = `<div class="help-box">No hay videos en cola. Ve a <b>1. Guiones</b>.</div>`; return; }
+
+  queue.forEach((item, i)=>{
+    const div = document.createElement('div');
+    div.className = 'q-item' + (item.status==='rendering' ? ' active' : '');
+    const badgeCls = item.status==='done' ? 'badge done' : item.status==='error' ? 'badge err' : 'badge';
+    const badgeTxt = item.status==='done' ? `Listo (${item.actualDur.toFixed(1)}s)` :
+                     item.status==='rendering' ? 'Renderizando...' : item.status==='error' ? 'Error' : 'Pendiente';
+    div.innerHTML = `
+      <div class="q-head">
+        <span class="q-title">${i+1}. ${escapeHtml(item.title)}</span>
+        <span class="${badgeCls}">${badgeTxt}</span>
+      </div>
+      <div class="q-meta">${item.scenes.length} escenas • Portada 9:16 lista • FB: ${item.fbStatus}</div>
+      <div class="q-actions">
+        <button type="button" data-act="prev">👁 Vista previa</button>
+        <button type="button" data-act="one">🎬 Renderizar</button>
+        <button type="button" data-act="meta">🏷 Metadatos</button>
+        ${item.videoUrl ? `<button type="button" class="ok" data-act="dl">⬇ Descargar</button>` : ''}
+        ${item.videoBlob ? `<button type="button" class="fb" data-act="fb">🚀 Publicar FB</button>` : ''}
+      </div>
+    `;
+    div.querySelector('[data-act="prev"]').onclick = ()=> previewProject(item);
+    div.querySelector('[data-act="one"]').onclick = ()=> runBatch([item]);
+    div.querySelector('[data-act="meta"]').onclick = ()=> switchTab('tab-meta');
+    if(item.videoUrl) div.querySelector('[data-act="dl"]').onclick = ()=> downloadItem(item);
+    if(item.videoBlob) div.querySelector('[data-act="fb"]').onclick = ()=> publishSingleToFacebook(item);
+    list.appendChild(div);
+  });
+}
+
+function slugify(s){ return s.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'_').replace(/^_|_$/g,'') || 'video_matematico'; }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escapeAttr(s){ return String(s).replace(/"/g,'&quot;'); }
+
+async function buildAudioTrack(item, audioCtx){
+  const apiKey = $('elKey').value.trim();
+  const voiceId = $('elVoice').value.trim() || 'pNInz6obpgDQGcFmaJgB';
+  const targetSetting = $('durTarget').value;
+  const fixedDur = targetSetting !== 'auto' ? parseFloat(targetSetting) : (item.requestedDur || 0);
+
+  const timeline = [];
+  let cursor = 0.35;
+
+  for(let i=0; i<item.scenes.length; i++){
+    const sc = item.scenes[i];
+    let buf = null, words = null;
+    if(apiKey){
+      try{
+        const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`,{
+          method:'POST', headers:{ 'xi-api-key': apiKey, 'Content-Type':'application/json' },
+          body: JSON.stringify({ text: sc.text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.52, similarity_boost: 0.78 } })
+        });
+        if(res.ok){
+          const data = await res.json();
+          const bin = atob(data.audio_base64);
+          const bytes = new Uint8Array(bin.length);
+          for(let k=0;k<bin.length;k++) bytes[k] = bin.charCodeAt(k);
+          buf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+          words = alignToWords(sc.text, data.alignment, sc.subText || sc.text);
+        }
+      }catch(e){}
+    }
+    const estDur = buf ? buf.duration : Math.max(3.2, sc.text.split(/\s+/).length * 0.42);
+    if(!words) words = uniformWords(sc.text, estDur, sc.subText || sc.text);
+    timeline.push({ scene: sc, index: i, totalScenes: item.scenes.length, start: cursor, duration: estDur, end: cursor + estDur, audioBuffer: buf, words });
+    cursor += estDur + 0.35;
+  }
+
+  let totalDur = cursor + 0.6;
+  if(fixedDur > 0 && timeline.length > 0){
+    const scale = fixedDur / totalDur;
+    timeline.forEach(seg=>{
+      seg.start *= scale; seg.duration *= scale; seg.end *= scale;
+      seg.words.forEach(w=>{ w.start *= scale; w.end *= scale; });
+    });
+    totalDur = fixedDur;
+  }
+  return { timeline, totalDur };
+}
+
+function alignToWords(spokenText, alignment, displayText=''){
+  if(!alignment || !alignment.characters) return null;
+  const chars = alignment.characters, starts = alignment.character_start_times_seconds, ends = alignment.character_end_times_seconds;
+  const spokenWords = [];
+  let cur = '', wStart = null, wEnd = 0;
+  for(let i=0;i<chars.length;i++){
+    if(/\s/.test(chars[i])){
+      if(cur){ spokenWords.push({start:wStart, end:wEnd}); cur=''; wStart=null; }
+    } else {
+      if(wStart === null) wStart = starts[i];
+      cur += chars[i]; wEnd = ends[i];
+    }
+  }
+  if(cur) spokenWords.push({start:wStart, end:wEnd});
+  const dispArr = formatMathSubtitles(displayText || spokenText).split(/\s+/).filter(Boolean);
+  if(!spokenWords.length || !dispArr.length) return null;
+  const totalSpan = spokenWords[spokenWords.length - 1].end - spokenWords[0].start;
+  const baseStart = spokenWords[0].start;
+  const step = Math.max(0.08, totalSpan / dispArr.length);
+  return dispArr.map((w, i)=>({
+    word: w,
+    start: i < spokenWords.length ? spokenWords[i].start : baseStart + i * step,
+    end: i < spokenWords.length ? spokenWords[i].end : baseStart + (i + 1) * step
+  }));
+}
+
+function uniformWords(text, dur, displayText=''){
+  const srcDisplay = formatMathSubtitles(displayText || text);
+  const arr = srcDisplay.split(/\s+/).filter(Boolean);
+  const step = dur / Math.max(1, arr.length);
+  return arr.map((w, i)=>({ word:w, start:i*step, end:(i+1)*step }));
+}
+
+function scheduleMathSfx(audioCtx, dest, timeline, startTime){
+  timeline.forEach((seg, idx)=>{
+    const t0 = startTime + seg.start;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = idx === timeline.length-1 ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(idx === timeline.length-1 ? 523.25 : 330, t0);
+    osc.frequency.exponentialRampToValueAtTime(idx === timeline.length-1 ? 783.99 : 440, t0 + 0.14);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.06, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+    osc.connect(gain); gain.connect(dest);
+    osc.start(t0); osc.stop(t0 + 0.2);
+  });
+}
+
+/* ============================================================================
+   6. MOTOR VISUAL DINÁMICO DE ALTA RETENCIÓN (v6)
+============================================================================ */
+function drawBackdrop(ctx, W, H, t){
+  const bg = ctx.createLinearGradient(0, 0, W * 0.2, H);
+  bg.addColorStop(0, PALETTE.bgTop);
+  bg.addColorStop(0.55, PALETTE.bgBottom);
+  bg.addColorStop(1, '#081219');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Halo radial sutil detrás del escenario central
+  const rad = ctx.createRadialGradient(W*0.5, H*0.45, 30, W*0.5, H*0.45, W*0.65);
+  rad.addColorStop(0, 'rgba(56, 242, 255, 0.09)');
+  rad.addColorStop(1, 'rgba(56, 242, 255, 0)');
+  ctx.fillStyle = rad;
+  ctx.fillRect(0, 0, W, H);
+
+  const stepMinor = Math.round(W / 18), stepMajor = stepMinor * 4, drift = (t * 14) % stepMajor;
+  ctx.lineWidth = 1; ctx.strokeStyle = PALETTE.gridMinor; ctx.beginPath();
+  for(let x = -stepMajor + drift; x < W; x += stepMinor){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for(let y = -stepMajor + drift; y < H; y += stepMinor){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+
+  ctx.strokeStyle = PALETTE.gridMajor; ctx.beginPath();
+  for(let x = -stepMajor + drift; x < W; x += stepMajor){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for(let y = -stepMajor + drift; y < H; y += stepMajor){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+
+  // Partículas matemáticas flotantes sutiles
+  if(($('motionLevel')?.value || 'high') === 'high'){
+    const glyphs = ['+', '×', '÷', 'π', '∑', 'Δ', '='];
+    ctx.save();
+    ctx.font = `700 ${Math.round(W*0.032)}px "Cambria Math", serif`;
+    ctx.textAlign = 'center';
+    glyphs.forEach((g, idx)=>{
+      const px = ((idx * 173 + t * (16 + idx * 3)) % (W - 60)) + 30;
+      const py = ((idx * 241 - t * (12 + idx * 2) + H * 2) % (H - 120)) + 60;
+      ctx.fillStyle = 'rgba(56, 242, 255, 0.08)';
+      ctx.fillText(g, px, py);
+    });
+    ctx.restore();
+  }
+}
+
+function drawFrame(ctx, W, H, item, timeline, t, totalDur){
+  drawBackdrop(ctx, W, H, t);
+
+  let activeSeg = timeline[timeline.length - 1];
+  let activeIdx = timeline.length - 1;
+  for(let i=0; i<timeline.length; i++){
+    const seg = timeline[i];
+    if(t >= seg.start && t <= seg.end){ activeSeg = seg; activeIdx = i; break; }
+    if(t < seg.start){ activeSeg = seg; activeIdx = i; break; }
+  }
+  const localT = Math.max(0, t - activeSeg.start);
+  const progress = Math.min(1, localT / Math.max(0.2, activeSeg.duration));
+
+  drawHeader(ctx, W, H, item.hook, activeIdx + 1, timeline.length);
+  drawMathStage(ctx, W, Math.round(H*0.205), Math.round(H*0.49), activeSeg.scene.visual, progress, t);
+
+  // Destello suave al entrar en una escena nueva para aumentar retención
+  if(localT < 0.28 && ($('motionLevel')?.value || 'high') === 'high'){
+    const flashAlpha = (1 - localT / 0.28) * 0.14;
+    ctx.fillStyle = `rgba(56, 242, 255, ${flashAlpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  drawSubtitles(ctx, W, H, activeSeg, localT);
+  drawWatermark(ctx, W, H);
+
+  // Barra superior de progreso global + segmentos de escena
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(0, 0, W, 8);
+  ctx.fillStyle = PALETTE.cyan; ctx.fillRect(0, 0, W * Math.min(1, t / Math.max(0.1, totalDur)), 8);
+}
+
+function drawHeader(ctx, W, H, hookText, sceneNum, totalScenes){
+  const pad = Math.round(W * 0.06), y = Math.round(H * 0.088), boxH = Math.round(H * 0.082);
+  ctx.save();
+  ctx.fillStyle = PALETTE.panelBg;
+  ctx.strokeStyle = PALETTE.panelBorder;
+  ctx.lineWidth = 2;
+  roundRect(ctx, pad, y, W - pad*2, boxH, 18); ctx.fill(); ctx.stroke();
+
+  // Pill superior de paso/escena
+  const pillW = Math.round(W * 0.24), pillH = 26;
+  ctx.fillStyle = 'rgba(56, 242, 255, 0.16)';
+  ctx.strokeStyle = 'rgba(56, 242, 255, 0.45)';
+  ctx.lineWidth = 1.4;
+  roundRect(ctx, W/2 - pillW/2, y - pillH/2, pillW, pillH, 99); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = PALETTE.cyan;
+  ctx.font = `800 ${Math.round(W*0.022)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`PASO ${sceneNum} / ${totalScenes}`, W/2, y);
+
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `800 ${Math.round(W*0.036)}px "Segoe UI", system-ui, sans-serif`;
+  fitText(ctx, hookText, W/2, y + boxH * 0.58, W - pad*2.5);
+  ctx.restore();
+}
+
+function modeBadgeLabel(mode){
+  const map = {
+    equation: 'ECUACIÓN',
+    solve: 'DESPEJE PASO A PASO',
+    graph: 'GRÁFICA 2D',
+    geo3d: 'MODELO 3D',
+    bars: 'COMPARATIVA',
+    counter: 'DATO CLAVE',
+    concept: 'IDEA CENTRAL'
+  };
+  return map[mode] || 'PIZARRA';
+}
+
+function drawMathStage(ctx, W, topY, boxH, vis, p, globalT){
+  const pad = Math.round(W * 0.06), boxW = W - pad*2, cx = W / 2, cy = topY + boxH / 2;
+  const zoomScale = (($('motionLevel')?.value || 'high') === 'high') ? (1 + Math.sin(globalT * 1.4) * 0.012) : 1;
+
+  ctx.save();
+  ctx.fillStyle = PALETTE.panelBg;
+  ctx.strokeStyle = PALETTE.panelBorder;
+  ctx.lineWidth = 2.2;
+  roundRect(ctx, pad, topY, boxW, boxH, 24); ctx.fill(); ctx.stroke();
+  roundRect(ctx, pad+2, topY+2, boxW-4, boxH-4, 22); ctx.clip();
+
+  // Etiqueta del tipo de animación en esquina superior izquierda del escenario
+  ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+  roundRect(ctx, pad + 18, topY + 14, Math.round(boxW * 0.36), 28, 8);
+  ctx.fill();
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `700 ${Math.round(boxW * 0.026)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(modeBadgeLabel(vis.mode), pad + 28, topY + 28);
+
+  // Barra de avance interna de la escena
+  ctx.fillStyle = 'rgba(56, 242, 255, 0.12)';
+  ctx.fillRect(pad, topY + boxH - 6, boxW, 6);
+  ctx.fillStyle = PALETTE.green;
+  ctx.fillRect(pad, topY + boxH - 6, boxW * p, 6);
+
+  ctx.translate(cx, cy);
+  ctx.scale(zoomScale, zoomScale);
+  ctx.translate(-cx, -cy);
+
+  if(vis.mode === 'equation') drawStepEquation(ctx, cx, cy, boxW, boxH, vis.equation, p, globalT);
+  else if(vis.mode === 'solve') drawAnimatedSolve(ctx, cx, topY, boxW, boxH, vis.steps, p);
+  else if(vis.mode === 'graph') drawLiveGraph(ctx, pad, topY, boxW, boxH, vis, p);
+  else if(vis.mode === 'geo3d') drawGeo3D(ctx, cx, cy, boxW, boxH, vis, p, globalT);
+  else if(vis.mode === 'bars') drawBarsChart(ctx, pad, topY, boxW, boxH, vis.items, p);
+  else if(vis.mode === 'counter') drawCounter(ctx, cx, cy, boxW, vis, p);
+  else drawConceptCard(ctx, cx, cy, boxW, vis.text, p, globalT);
+  ctx.restore();
+}
+
+function drawStepEquation(ctx, cx, cy, boxW, boxH, eq, p, t){
+  const reveal = easeOutCubic(Math.min(1, p * 1.5));
+  const shown = eq.slice(0, Math.ceil(eq.length * reveal));
+  const pulse = 1 + Math.sin(t * 4) * 0.025;
+  ctx.save();
+  ctx.translate(cx, cy - 18);
+  ctx.scale(pulse, pulse);
+  ctx.font = `700 ${Math.round(boxW * 0.092)}px "Cambria Math", "Times New Roman", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(56, 242, 255, 0.5)'; ctx.shadowBlur = 22;
+  ctx.fillStyle = PALETTE.chalkWhite;
+  fitText(ctx, shown, 0, 0, boxW * 0.86);
+  ctx.restore();
+
+  const lineP = easeOutCubic(Math.max(0, (p - 0.45) / 0.55));
+  if(lineP > 0){
+    const uw = boxW * 0.62 * lineP;
+    ctx.save();
+    ctx.strokeStyle = PALETTE.amber; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(cx - uw/2, cy + 42); ctx.lineTo(cx + uw/2, cy + 42); ctx.stroke();
+
+    ctx.globalAlpha = lineP;
+    ctx.fillStyle = 'rgba(6, 214, 160, 0.14)';
+    ctx.strokeStyle = PALETTE.green;
+    ctx.lineWidth = 1.8;
+    roundRect(ctx, cx - boxW*0.32, cy + 66, boxW*0.64, 46, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = PALETTE.green;
+    ctx.font = `700 ${Math.round(boxW * 0.036)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✓ EXPRESIÓN CLAVE', cx, cy + 89);
+    ctx.restore();
+  }
+}
+
+function drawAnimatedSolve(ctx, cx, topY, boxW, boxH, steps, p){
+  const n = steps.length;
+  const usableTop = topY + 56;
+  const rowH = (boxH - 80) / Math.max(2, n);
+  steps.forEach((step, idx)=>{
+    const localP = easeOutBack(Math.max(0, Math.min(1, (p - (idx/n)*0.8) * n * 1.15)));
+    if(localP <= 0) return;
+    const y = usableTop + rowH * (idx + 0.5);
+    const isFinal = idx === n - 1;
+    const cardW = boxW * 0.84, cardH = Math.min(68, rowH * 0.78);
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, localP * 1.35);
+    ctx.fillStyle = isFinal ? 'rgba(6, 214, 160, 0.16)' : 'rgba(56, 242, 255, 0.07)';
+    ctx.strokeStyle = isFinal ? PALETTE.green : 'rgba(56, 242, 255, 0.28)';
+    ctx.lineWidth = isFinal ? 2.5 : 1.5;
+    roundRect(ctx, cx - cardW/2, y - cardH/2, cardW, cardH, 14);
+    ctx.fill(); ctx.stroke();
+
+    // Badge izquierdo de paso
+    ctx.fillStyle = isFinal ? PALETTE.green : PALETTE.cyan;
+    ctx.font = `800 ${Math.round(boxW * 0.03)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(isFinal ? '★' : `#${idx+1}`, cx - cardW/2 + 16, y);
+
+    ctx.font = `700 ${Math.round(boxW * (isFinal ? 0.072 : 0.062))}px "Cambria Math", serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isFinal ? PALETTE.amber : PALETTE.chalkWhite;
+    fitText(ctx, step, cx + 10, y, cardW * 0.76);
+    ctx.restore();
+  });
+}
+
+function drawLiveGraph(ctx, pad, topY, boxW, boxH, vis, p){
+  const cx = pad + boxW / 2, cy = topY + boxH * 0.56, scale = boxW / 11;
+  ctx.save();
+  ctx.fillStyle = PALETTE.cyan;
+  ctx.font = `700 ${Math.round(boxW*0.056)}px "Cambria Math", serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(vis.exprText, cx + boxW*0.14, topY + 28);
+
+  const axisP = easeOutCubic(Math.min(1, p * 2.5));
+  ctx.strokeStyle = PALETTE.chalkMuted; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(cx - (boxW*0.44)*axisP, cy); ctx.lineTo(cx + (boxW*0.44)*axisP, cy);
+  ctx.moveTo(cx, cy - (boxH*0.34)*axisP); ctx.lineTo(cx, cy + (boxH*0.34)*axisP); ctx.stroke();
+
+  // Marcas numéricas en ejes
+  ctx.fillStyle = PALETTE.chalkMuted;
+  ctx.font = `600 ${Math.round(boxW*0.025)}px sans-serif`;
+  [-4, -2, 2, 4].forEach(n=>{
+    const mx = cx + n * scale;
+    if(mx > pad + 20 && mx < pad + boxW - 20){
+      ctx.beginPath(); ctx.moveTo(mx, cy - 5); ctx.lineTo(mx, cy + 5); ctx.stroke();
+      ctx.fillText(String(n), mx, cy + 16);
+    }
+  });
+
+  const drawP = easeOutCubic(Math.max(0, (p - 0.15) / 0.85));
+  const curMax = -5.0 + 10.0 * drawP;
+  ctx.strokeStyle = PALETTE.amber; ctx.lineWidth = 4.5;
+  ctx.shadowColor = 'rgba(255, 209, 102, 0.45)'; ctx.shadowBlur = 12;
+  ctx.beginPath();
+  let started = false, lastPt = null;
+  for(let x = -5.0; x <= curMax; x += 0.05){
+    const y = vis.fn(x);
+    if(!Number.isFinite(y) || Math.abs(y) > 8){ started = false; continue; }
+    const px = cx + x * scale, py = cy - y * scale;
+    if(py < topY + 56 || py > topY + boxH - 18){ started = false; continue; }
+    if(!started){ ctx.moveTo(px, py); started = true; } else { ctx.lineTo(px, py); }
+    lastPt = [px, py];
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Resaltar raíces y vértice si la función pasa por ellos y ya se dibujaron
+  const rootsX = [-2, 2];
+  rootsX.forEach(rx=>{
+    if(curMax >= rx){
+      const ry = vis.fn(rx);
+      if(Number.isFinite(ry) && Math.abs(ry) < 0.25){
+        const rpx = cx + rx * scale, rpy = cy - ry * scale;
+        ctx.fillStyle = PALETTE.green;
+        ctx.beginPath(); ctx.arc(rpx, rpy, 8, 0, Math.PI*2); ctx.fill();
+        ctx.font = `700 ${Math.round(boxW*0.028)}px sans-serif`;
+        ctx.fillText(`(${rx}, 0)`, rpx, rpy - 16);
+      }
+    }
+  });
+  if(curMax >= 0){
+    const vy = vis.fn(0);
+    if(Number.isFinite(vy) && Math.abs(vy) <= 6){
+      const vpx = cx, vpy = cy - vy * scale;
+      if(vpy > topY + 56 && vpy < topY + boxH - 18){
+        ctx.fillStyle = PALETTE.coral;
+        ctx.beginPath(); ctx.arc(vpx, vpy, 8, 0, Math.PI*2); ctx.fill();
+        ctx.font = `700 ${Math.round(boxW*0.028)}px sans-serif`;
+        ctx.fillText(`V(0, ${Math.round(vy)})`, vpx + 46, vpy + 4);
+      }
+    }
+  }
+
+  // Punto trazador brillante en la punta de la curva
+  if(lastPt){
+    ctx.fillStyle = PALETTE.cyan;
+    ctx.beginPath(); ctx.arc(lastPt[0], lastPt[1], 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawGeo3D(ctx, cx, cy, boxW, boxH, vis, p, t){
+  const R = Math.min(boxW, boxH) * 0.27 * easeOutBack(Math.min(1, p * 2.2));
+  const ax = t * 0.85, ay = t * 1.2;
+  let verts = [], edges = [];
+  if(vis.shape === 'cube'){
+    verts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+    edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  } else if(vis.shape === 'pyramid'){
+    verts = [[0,-1.25,0],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
+    edges = [[0,1],[0,2],[0,3],[0,4],[1,2],[2,3],[3,4],[4,1]];
+  } else if(vis.shape === 'cone'){
+    verts = [[0,-1.3,0]];
+    const segs = 16;
+    for(let i=0;i<segs;i++){
+      const a = (i/segs)*Math.PI*2;
+      verts.push([Math.cos(a), 1.0, Math.sin(a)]);
+      edges.push([0, i+1], [i+1, ((i+1)%segs)+1]);
+    }
+  } else if(vis.shape === 'cylinder'){
+    const segs = 14;
+    for(let i=0;i<segs;i++){
+      const a = (i/segs)*Math.PI*2;
+      verts.push([Math.cos(a), -1.0, Math.sin(a)], [Math.cos(a), 1.0, Math.sin(a)]);
+      const nxt = (i+1)%segs;
+      edges.push([i*2, nxt*2], [i*2+1, nxt*2+1], [i*2, i*2+1]);
+    }
+  } else {
+    const rings = 9, segs = 14;
+    for(let r=0; r<=rings; r++){
+      const phi = (r/rings)*Math.PI;
+      for(let s=0; s<segs; s++){
+        const th = (s/segs)*Math.PI*2;
+        const rad = vis.shape === 'torus' ? (1 + 0.42*Math.cos(phi*2)) : Math.sin(phi);
+        const yy = vis.shape === 'torus' ? 0.42*Math.sin(phi*2) : Math.cos(phi);
+        verts.push([rad*Math.cos(th), yy, rad*Math.sin(th)]);
+        const idx = r*segs + s;
+        edges.push([idx, r*segs + ((s+1)%segs)]);
+        if(r < rings) edges.push([idx, (r+1)*segs + s]);
+      }
+    }
+  }
+  const proj = verts.map(([x,y,z])=>{
+    const x1 = x*Math.cos(ay) - z*Math.sin(ay), z1 = x*Math.sin(ay) + z*Math.cos(ay);
+    const y2 = y*Math.cos(ax) - z1*Math.sin(ax), z2 = y*Math.sin(ax) + z1*Math.cos(ax);
+    const fov = 3.6 / (3.6 + z2);
+    return [cx + x1 * R * fov, cy - 18 + y2 * R * fov, z2];
+  });
+
+  ctx.save();
+  // Círculo de referencia sutil en la base
+  ctx.strokeStyle = 'rgba(255, 209, 102, 0.25)';
+  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(cx, cy - 18 + R*0.95, R*0.95, R*0.24, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  edges.forEach(([a,b])=>{
+    if(proj[a] && proj[b]){
+      const avgZ = (proj[a][2] + proj[b][2]) * 0.5;
+      ctx.strokeStyle = avgZ > 0 ? PALETTE.cyan : 'rgba(56, 242, 255, 0.35)';
+      ctx.lineWidth = avgZ > 0 ? 3 : 1.8;
+      ctx.beginPath(); ctx.moveTo(proj[a][0], proj[a][1]); ctx.lineTo(proj[b][0], proj[b][1]); ctx.stroke();
+    }
+  });
+
+  // Etiqueta inferior destacada
+  ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+  roundRect(ctx, cx - boxW*0.36, cy + boxH*0.33, boxW*0.72, 46, 12); ctx.fill();
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `700 ${Math.round(boxW*0.052)}px "Cambria Math", serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  fitText(ctx, vis.label, cx, cy + boxH*0.33 + 23, boxW*0.68);
+  ctx.restore();
+}
+
+function drawBarsChart(ctx, pad, topY, boxW, boxH, items, p){
+  const anim = easeOutCubic(Math.min(1, p * 1.5));
+  const maxVal = Math.max(...items.map(i=>Math.abs(i.val)), 1);
+  const colW = (boxW * 0.78) / items.length;
+  const baseY = topY + boxH * 0.78;
+  const maxBarH = boxH * 0.50;
+  const colors = [PALETTE.cyan, PALETTE.amber, PALETTE.green, PALETTE.coral];
+
+  ctx.save();
+  // Línea base horizontal
+  ctx.strokeStyle = 'rgba(244, 247, 250, 0.25)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad + boxW*0.08, baseY); ctx.lineTo(pad + boxW*0.92, baseY); ctx.stroke();
+
+  items.forEach((it, idx)=>{
+    const h = Math.max(8, (Math.abs(it.val) / maxVal) * maxBarH * anim);
+    const x = pad + boxW*0.11 + idx*colW + colW*0.16;
+    const w = colW * 0.68;
+    const y = baseY - h;
+
+    const grad = ctx.createLinearGradient(0, y, 0, baseY);
+    grad.addColorStop(0, colors[idx % colors.length]);
+    grad.addColorStop(1, 'rgba(10, 20, 29, 0.35)');
+    ctx.fillStyle = grad;
+    roundRect(ctx, x, y, w, h, 12); ctx.fill();
+
+    ctx.strokeStyle = colors[idx % colors.length];
+    ctx.lineWidth = 2.5;
+    roundRect(ctx, x, y, w, h, 12); ctx.stroke();
+
+    ctx.fillStyle = PALETTE.chalkWhite;
+    ctx.font = `800 ${Math.round(boxW*0.052)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${Math.round(it.val * anim)}%`, x + w/2, y - 16);
+
+    ctx.fillStyle = PALETTE.chalkMuted;
+    ctx.font = `700 ${Math.round(boxW*0.038)}px "Segoe UI", sans-serif`;
+    fitText(ctx, it.label, x + w/2, baseY + 28, w * 1.15);
+  });
+  ctx.restore();
+}
+
+function drawCounter(ctx, cx, cy, boxW, vis, p){
+  const anim = easeOutCubic(Math.min(1, p * 1.5));
+  const cur = (vis.target * anim).toFixed(vis.target % 1 === 0 ? 0 : 1);
+  ctx.save();
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `800 ${Math.round(boxW*0.21)}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${cur}${vis.suffix}`, cx, cy - 14);
+  ctx.fillStyle = PALETTE.chalkWhite;
+  ctx.font = `600 ${Math.round(boxW*0.045)}px sans-serif`;
+  fitText(ctx, vis.label, cx, cy + 78, boxW*0.85);
+  ctx.restore();
+}
+
+function drawConceptCard(ctx, cx, cy, boxW, text, p, t){
+  const sc = easeOutBack(Math.min(1, p * 2.2)) * (1 + Math.sin(t * 3) * 0.02);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(sc, sc);
+  ctx.fillStyle = 'rgba(56, 242, 255, 0.1)';
+  ctx.strokeStyle = PALETTE.cyan;
+  ctx.lineWidth = 2;
+  roundRect(ctx, -boxW*0.42, -52, boxW*0.84, 104, 18); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = PALETTE.chalkWhite;
+  ctx.font = `800 ${Math.round(boxW*0.062)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  fitText(ctx, text, 0, 0, boxW*0.78);
+  ctx.restore();
+}
+
+function drawSubtitles(ctx, W, H, seg, localT){
+  const words = seg.words || [];
+  if(!words.length) return;
+  let activeIdx = words.findIndex(w => localT >= w.start && localT <= w.end);
+  if(activeIdx === -1){
+    activeIdx = words.findIndex(w => w.start > localT);
+    activeIdx = activeIdx === -1 ? words.length - 1 : Math.max(0, activeIdx - 1);
+  }
+  const chunkStart = Math.floor(activeIdx / 6) * 6;
+  const chunk = words.slice(chunkStart, chunkStart + 6);
+  const centerY = Math.round(H * 0.79);
+  const fontSize = Math.round(W * 0.05);
+  const styleMode = $('retentionStyle')?.value || 'pop';
+
+  ctx.save();
+  ctx.font = `800 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+
+  [chunk.slice(0, 3), chunk.slice(3, 6)].filter(l=>l.length).forEach((lineWords, li)=>{
+    const y = centerY + (li - 0.5) * (fontSize * 1.62);
+    const gap = ctx.measureText(' ').width;
+    const widths = lineWords.map(w => ctx.measureText(w.word).width);
+    const totalW = widths.reduce((a,b)=>a+b, 0) + gap * Math.max(0, lineWords.length - 1);
+    let x = (W - totalW) / 2;
+
+    lineWords.forEach((wObj, wi)=>{
+      const isCur = (chunkStart + li*3 + wi) === activeIdx;
+      const isMath = /[0-9=+\-*/^%π√±²³]/.test(wObj.word);
+
+      if(isCur && styleMode === 'pop'){
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+        ctx.strokeStyle = PALETTE.amber;
+        ctx.lineWidth = 2;
+        roundRect(ctx, x - 8, y - fontSize*0.64, widths[wi] + 16, fontSize*1.28, 10);
+        ctx.fill(); ctx.stroke();
+      }
+
+      ctx.fillStyle = isCur ? PALETTE.amber : (isMath ? PALETTE.cyan : PALETTE.chalkWhite);
+      ctx.fillText(wObj.word, x, y);
+      x += widths[wi] + gap;
+    });
+  });
+  ctx.restore();
+}
+
+function drawWatermark(ctx, W, H){
+  const pos = $('logoPos').value;
+  const alpha = Math.max(0.15, Math.min(1, (parseFloat($('logoAlpha').value)||75)/100));
+  const brand = $('brandText').value.trim() || '@MatesVisuales';
+  ctx.save(); ctx.globalAlpha = alpha;
+  if(logoImg){
+    const lw = Math.round(W * 0.16), lh = Math.round(lw * (logoImg.height / logoImg.width));
+    let lx = W - lw - 28, ly = 26;
+    if(pos === 'top-left'){ lx = 28; ly = 26; } else if(pos === 'bottom-center'){ lx = (W - lw)/2; ly = H - lh - 36; }
+    ctx.drawImage(logoImg, lx, ly, lw, lh);
+  } else {
+    ctx.font = `700 ${Math.round(W*0.032)}px "Segoe UI", sans-serif`; ctx.fillStyle = PALETTE.chalkWhite;
+    let tx = W - 28, ty = 44; ctx.textAlign = 'right';
+    if(pos === 'top-left'){ tx = 28; ctx.textAlign = 'left'; } else if(pos === 'bottom-center'){ tx = W/2; ty = H - 36; ctx.textAlign = 'center'; }
+    ctx.fillText(brand, tx, ty);
+  }
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+function fitText(ctx, txt, x, y, maxW){
+  let size = parseInt(ctx.font.match(/(\d+)px/)[1], 10);
+  while(ctx.measureText(txt).width > maxW && size > 16){ size -= 2; ctx.font = ctx.font.replace(/\d+px/, size + 'px'); }
+  ctx.fillText(txt, x, y);
+}
+function easeOutCubic(x){ return 1 - Math.pow(1 - x, 3); }
+function easeOutBack(x){ const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+function buildSceneSelector(item, startAtSec=0){
+  activePreviewItem = item;
+  const box = $('sceneSelector');
+  box.innerHTML = '';
+  item.scenes.forEach((sc, idx)=>{
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sc-pill' + (idx === 0 && startAtSec === 0 ? ' active' : '');
+    btn.textContent = `Escena ${idx+1}`;
+    btn.onclick = ()=>{
+      box.querySelectorAll('.sc-pill').forEach(b=> b.classList.remove('active'));
+      btn.classList.add('active');
+      let offset = 0.2;
+      for(let k=0; k<idx; k++) offset += Math.max(3.0, item.scenes[k].text.split(/\s+/).length * 0.38) + 0.2;
+      previewProject(item, offset);
+    };
+    box.appendChild(btn);
+  });
+}
+
+function previewProject(item, startAtSec=0){
+  if(isRendering) return;
+  cancelAnimationFrame(previewAnimId);
+  buildSceneSelector(item, startAtSec);
+  const cv = $('cv'); cv.width = 720; cv.height = 1280;
+  const ctx = cv.getContext('2d');
+  $('previewTag').textContent = item.title.slice(0, 22);
+  let cursor = 0.2;
+  const timeline = item.scenes.map((sc, i)=>{
+    const dur = Math.max(3.0, sc.text.split(/\s+/).length * 0.38);
+    const seg = { scene:sc, index:i, totalScenes:item.scenes.length, start:cursor, duration:dur, end:cursor+dur, words:uniformWords(sc.text, dur, sc.subText || sc.text) };
+    cursor += dur + 0.2; return seg;
+  });
+  const totalDur = cursor, t0 = performance.now();
+  function tick(now){
+    if(isRendering) return;
+    const elapsed = ((now - t0)/1000) + startAtSec;
+    drawFrame(ctx, cv.width, cv.height, item, timeline, elapsed % totalDur, totalDur);
+    previewAnimId = requestAnimationFrame(tick);
+  }
+  previewAnimId = requestAnimationFrame(tick);
+}
+
+async function renderSingleVideo(item){
+  cancelAnimationFrame(previewAnimId);
+  item.status = 'rendering'; renderQueueUI();
+  const resH = parseInt($('resSelect').value, 10);
+  const W = resH === 1080 ? 1080 : 720, H = resH === 1080 ? 1920 : 1280;
+  const fps = parseInt($('fpsSelect').value, 10) || 30;
+  const cv = $('cv'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  $('previewTag').textContent = 'Grabando...';
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if(audioCtx.state === 'suspended') await audioCtx.resume();
+  const dest = audioCtx.createMediaStreamDestination();
+
+  const keepAliveOsc = audioCtx.createOscillator();
+  const keepAliveGain = audioCtx.createGain();
+  keepAliveOsc.frequency.value = 20;
+  keepAliveGain.gain.value = 0.00001;
+  keepAliveOsc.connect(keepAliveGain);
+  keepAliveGain.connect(dest);
+  keepAliveOsc.start();
+
+  const { timeline, totalDur } = await buildAudioTrack(item, audioCtx);
+  const startAudioClock = audioCtx.currentTime + 0.08;
+
+  timeline.forEach(seg=>{
+    if(seg.audioBuffer){
+      const src = audioCtx.createBufferSource();
+      src.buffer = seg.audioBuffer;
+      src.connect(dest);
+      src.start(startAudioClock + seg.start);
+    }
+  });
+  scheduleMathSfx(audioCtx, dest, timeline, startAudioClock);
+
+  const mimeType = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+  drawFrame(ctx, W, H, item, timeline, 0, totalDur);
+  const videoStream = cv.captureStream(fps);
+  const videoTrack = videoStream.getVideoTracks()[0];
+  const combined = new MediaStream([videoTrack, ...dest.stream.getAudioTracks()]);
+
+  const chunks = [];
+  const recorder = new MediaRecorder(combined, { mimeType, videoBitsPerSecond: W === 1080 ? 8_000_000 : 4_500_000 });
+  recorder.ondataavailable = e=>{ if(e.data && e.data.size > 0) chunks.push(e.data); };
+
+  let measuredElapsed = totalDur;
+  const done = new Promise(resolve=>{
+    recorder.onstop = async ()=>{
+      const rawBlob = new Blob(chunks, { type: mimeType || 'video/webm' });
+      const fixedBlob = await fixWebmDuration(rawBlob, measuredElapsed * 1000);
+      item.videoBlob = fixedBlob;
+      item.videoUrl = URL.createObjectURL(fixedBlob);
+      item.ext = 'webm';
+      item.actualDur = measuredElapsed;
+      item.status = 'done';
+      resolve();
+    };
+  });
+
+  recorder.start(500);
+  const startWall = performance.now();
+
+  await new Promise(resolve=>{
+    const frameIntervalMs = Math.round(1000 / fps);
+    const timer = setInterval(()=>{
+      if(stopRequested){ clearInterval(timer); resolve(); return; }
+      const elapsed = (performance.now() - startWall) / 1000;
+      const tClamped = Math.min(elapsed, totalDur);
+      $('progBar').style.width = Math.min(100, (tClamped / totalDur) * 100).toFixed(1) + '%';
+      $('statusText').textContent = `Renderizando "${item.title}": ${tClamped.toFixed(1)}s / ${totalDur.toFixed(1)}s`;
+      drawFrame(ctx, W, H, item, timeline, tClamped, totalDur);
+      if(videoTrack && typeof videoTrack.requestFrame === 'function') videoTrack.requestFrame();
+      if(elapsed >= totalDur){ measuredElapsed = elapsed; clearInterval(timer); resolve(); }
+    }, frameIntervalMs);
+  });
+
+  await new Promise(r => setTimeout(r, 250));
+  if(recorder.state !== 'inactive') recorder.stop();
+  await done;
+  keepAliveOsc.stop();
+  await audioCtx.close();
+  renderAllTabs();
+}
+
+async function runBatch(targets){
+  if(isRendering || !targets.length) return;
+  switchTab('tab-render');
+  isRendering = true; stopRequested = false;
+  $('btnRenderAll').disabled = true; $('btnStop').disabled = false;
+  for(const item of targets){
+    if(stopRequested) break;
+    try{ await renderSingleVideo(item); } catch(e){ item.status = 'error'; renderQueueUI(); }
+  }
+  isRendering = false; $('btnRenderAll').disabled = false; $('btnStop').disabled = true;
+  $('previewTag').textContent = 'En vivo'; $('progBar').style.width = '100%';
+  $('statusText').textContent = 'Producción finalizada con duración completa.';
+}
+
+$('btnRenderAll').addEventListener('click', ()=>{ if(!queue.length) parseAndLoadQueue(true); runBatch(queue); });
+$('btnStop').addEventListener('click', ()=>{ stopRequested = true; });
+
+function downloadItem(item){
+  if(!item.videoUrl) return;
+  const a = document.createElement('a');
+  a.href = item.videoUrl;
+  a.download = `${slugify(item.title)}.${item.ext}`;
+  a.click();
+}
+
+$('btnDownloadAll').addEventListener('click', ()=>{
+  queue.filter(q=>q.videoUrl).forEach((item, i)=> setTimeout(()=> downloadItem(item), i * 450));
+});
+
+$('scriptInput').value = PRESETS.volumen;
+parseAndLoadQueue(false);
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+</script>
+</body>
+</html>
