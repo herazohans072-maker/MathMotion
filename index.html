@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="MathMotion"/>
 <link rel="apple-touch-icon" href="icon-192.png"/>
 
-<title>MathMotion Studio v8 PWA — Dinamismo, Retención y Pizarra Pro</title>
+<title>MathMotion Studio 3D v17 PWA — Dinamismo, Retención y Pizarra Pro</title>
 <style>
 :root{
   --bg:#06080c;--card:#0c1118;--panel:#080c12;--border:#1b2636;--text:#e6edf7;--muted:#7a8ba6;
@@ -147,6 +147,30 @@ canvas#cv{
   border:1px dashed var(--border);border-radius:10px;padding:12px;margin-top:12px
 }
 code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:.75rem}
+
+.hist-row{
+  background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;
+  display:grid;grid-template-columns:156px minmax(0, 1fr);gap:12px;margin-bottom:10px;align-items:center
+}
+.hist-media video, .hist-media img{
+  width:156px;height:277px;object-fit:cover;border-radius:10px;
+  border:1px solid var(--border);background:#000;display:block
+}
+.hist-controls{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hist-title-line{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap}
+.hist-btn-grid{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:7px}
+.hist-btn-grid button{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:9px 8px;font-size:.76rem;border-radius:9px;text-align:center;white-space:nowrap
+}
+.hist-subnote{font-size:.72rem;color:var(--muted)}
+@media(max-width:460px){
+  .hist-row{grid-template-columns:116px minmax(0, 1fr);gap:10px;padding:10px}
+  .hist-media video, .hist-media img{width:116px;height:206px}
+  .hist-btn-grid{grid-template-columns:1fr;gap:6px}
+  .hist-btn-grid button{padding:7px 8px;font-size:.74rem}
+}
+
 </style>
 </head>
 <body>
@@ -154,7 +178,7 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
   <header class="topbar">
     <div class="brand-head">
       <h1>📐 MathMotion Studio</h1>
-      <span>v8 • PWA Instalable en Celular + GitHub Pages</span>
+      <span>v17 • Vídeo Continuo Compacto (>1 Min)</span>
     </div>
     <nav class="tabs-nav" id="tabsNav">
       <button type="button" class="tab-btn active" data-tab="tab-scripts">1. Guiones</button>
@@ -167,6 +191,9 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
       <button type="button" class="tab-btn" data-tab="tab-render">
         6. Cola y Render <span id="qCountBadge" class="tab-badge">0</span>
       </button>
+      <button type="button" class="tab-btn" data-tab="tab-history">
+        7. Historial <span id="hCountBadge" class="tab-badge">0</span>
+      </button>
     </nav>
   </header>
 
@@ -176,7 +203,7 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
       <!-- PESTAÑA 1: GUIONES -->
       <div id="tab-scripts" class="tab-pane active">
         <div class="pane-title">📄 Paso 1: Guiones Matemáticos (.TXT) y Plantillas Dinámicas</div>
-        <div class="pane-desc">Elige una plantilla rápida de alta retención o carga tu propio <code>.TXT</code>. Cada línea con <code>| fórmula</code> anima curvas 2D, despejes paso a paso, barras o figuras 3D.</div>
+        <div class="pane-desc">Elige una plantilla completa (>1 min) o carga tu <code>.TXT</code>. Todo el guion se narra y anima como <b>un solo bloque continuo sin cortes ni espacios entre escenas</b>.</div>
 
         <label>Plantillas listas para probar (1 clic)</label>
         <div class="preset-row">
@@ -203,7 +230,8 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
         </div>
 
         <div class="actions-bar">
-          <button id="btnParse" class="primary" type="button">🔍 Interpretar Guiones, Metadatos y Portadas →</button>
+          <button id="btnParseAndRenderNow" class="ok" type="button">⚡ Interpretar y Renderizar Enseguida</button>
+          <button id="btnParse" class="primary" type="button">🔍 Preparar Cola y Metadatos →</button>
           <button id="btnClearScripts" type="button">🗑 Limpiar</button>
         </div>
       </div>
@@ -274,11 +302,12 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
           <div>
             <label>Duración Objetivo</label>
             <select id="durTarget">
-              <option value="auto">Automática (según guion)</option>
-              <option value="30">30 segundos</option>
-              <option value="60">60 segundos</option>
-              <option value="90">90 segundos</option>
-              <option value="120">120 segundos</option>
+              <option value="auto" selected>Automática (>1 min garantizado: mín. 65s)</option>
+              <option value="65">65 segundos (1 min 05s)</option>
+              <option value="75">75 segundos (1 min 15s)</option>
+              <option value="90">90 segundos (1 min 30s)</option>
+              <option value="120">120 segundos (2 minutos)</option>
+              <option value="180">180 segundos (3 minutos)</option>
             </select>
           </div>
           <div>
@@ -389,6 +418,18 @@ code{color:var(--accent2);font-family:ui-monospace,Consolas,monospace;font-size:
         <div id="queueList" class="queue-list"></div>
       </div>
 
+      <!-- PESTAÑA 7: HISTORIAL -->
+      <div id="tab-history" class="tab-pane">
+        <div class="pane-title">🗂️ Paso 7: Historial de Videos Renderizados</div>
+        <div class="pane-desc">Aquí quedan todos los videos ya generados con su video reproducible, portada 9:16, metadatos completos, hashtags y acciones de descarga o publicación.</div>
+
+        <div class="actions-bar" style="margin-top:0;margin-bottom:14px">
+          <button id="btnClearHistory" class="warn" type="button">🗑 Vaciar Historial</button>
+        </div>
+
+        <div id="historyList" class="queue-list"></div>
+      </div>
+
     </section>
 
     <aside class="preview-card">
@@ -412,6 +453,7 @@ function switchTab(tabId){
   document.querySelectorAll('.tab-pane').forEach(p=> p.classList.toggle('active', p.id === tabId));
   if(tabId === 'tab-meta') renderMetaTab();
   if(tabId === 'tab-fb') renderFbTab();
+  if(tabId === 'tab-history') renderHistoryTab();
 }
 document.querySelectorAll('.tab-btn').forEach(btn=> btn.addEventListener('click', ()=> switchTab(btn.dataset.tab)));
 
@@ -425,16 +467,72 @@ const PALETTE = Object.freeze({
 
 const $ = id => document.getElementById(id);
 let queue = [];
+let historyItems = [];
 let stopRequested = false;
 let isRendering = false;
 let logoImg = null;
 let previewAnimId = null;
 let activePreviewItem = null;
 
+function openHistoryDb(){
+  return new Promise((resolve, reject)=>{
+    const req = indexedDB.open('MathMotionHistoryDB_v17', 1);
+    req.onupgradeneeded = ()=>{
+      const db = req.result;
+      if(!db.objectStoreNames.contains('videos')){
+        db.createObjectStore('videos', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+}
+
+async function saveHistoryRecordToDb(rec){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').put(rec);
+    await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=> rej(tx.error); });
+  }catch(e){}
+}
+
+async function deleteHistoryRecordFromDb(id){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').delete(id);
+    await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=> rej(tx.error); });
+  }catch(e){}
+}
+
+async function clearHistoryDb(){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readwrite');
+    tx.objectStore('videos').clear();
+    await new Promise((res, rej)=>{ tx.oncomplete = res; tx.onerror = ()=> rej(tx.error); });
+  }catch(e){}
+}
+
+async function loadHistoryFromDb(){
+  try{
+    const db = await openHistoryDb();
+    const tx = db.transaction('videos', 'readonly');
+    const req = tx.objectStore('videos').getAll();
+    const rows = await new Promise((res, rej)=>{ req.onsuccess = ()=> res(req.result || []); req.onerror = ()=> rej(req.error); });
+    historyItems = rows.sort((a, b)=> (b.createdAt || 0) - (a.createdAt || 0)).map(r=>({
+      ...r,
+      videoUrl: r.videoBlob ? URL.createObjectURL(r.videoBlob) : null
+    }));
+    renderHistoryTab();
+  }catch(e){}
+}
+
 ['brandText','logoPos','logoAlpha','elKey','elVoice','durTarget','resSelect','fpsSelect','retentionStyle','motionLevel','fbPageId','fbToken','fbPublishType','fbApiVer','fbScheduleUnix'].forEach(k=>{
-  const v = localStorage.getItem('mm8_'+k);
+  const v = localStorage.getItem('mm17_'+k);
   if(v !== null && $(k)) $(k).value = v;
-  if($(k)) $(k).addEventListener('change', ()=> localStorage.setItem('mm8_'+k, $(k).value));
+  if($(k)) $(k).addEventListener('change', ()=> localStorage.setItem('mm17_'+k, $(k).value));
 });
 
 $('logoFile').addEventListener('change', e=>{
@@ -454,60 +552,82 @@ $('btnRemoveLogo').addEventListener('click', ()=>{
 $('txtFile').addEventListener('change', async e=>{
   const file = e.target.files[0];
   if(!file) return;
-  $('scriptInput').value = await file.text();
-  parseAndLoadQueue(true);
+  try{
+    const buf = await file.arrayBuffer();
+    let txt = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+    if(txt.includes('\uFFFD')){
+      txt = new TextDecoder('windows-1252').decode(buf);
+    }
+    $('scriptInput').value = txt;
+    $('statusText').textContent = `Archivo "${file.name}" cargado. Procesando guion...`;
+    const parsed = parseAndLoadQueue(false);
+    if(!parsed || !parsed.length){
+      $('statusText').textContent = `Se cargó "${file.name}", pero no se encontraron líneas de texto válidas.`;
+    }
+  }catch(err){
+    $('statusText').textContent = `Error al leer el archivo .TXT: ${err.message}`;
+  } finally {
+    e.target.value = '';
+  }
 });
 
 $('btnClearScripts').addEventListener('click', ()=>{ $('scriptInput').value = ''; });
 
 const PRESETS = {
   volumen: `=== VIDEO ===
-TITULO: El volumen de una esfera vs un cilindro
-DURACION: 30
-GANCHO: ¿Por qué una esfera cabe 2/3 en un cilindro?
-LINEA: Imagina una esfera perfecta inscrita dentro de un cilindro con el mismo radio y altura. | esfera
-LINEA: Arquímedes demostró que el volumen de la esfera equivale al 67% del cilindro. | Esfera: 67%, Cilindro: 100%
-LINEA: Su fórmula es cuatro tercios de pi por el radio al cubo, sin importar su tamaño. | V = (4/3)πr³`,
+TITULO: El volumen de una esfera vs un cilindro (Explicación completa)
+DURACION: 75
+GANCHO: ¿Por qué una esfera cabe exactamente 2/3 en un cilindro?
+Imagina una esfera perfecta inscrita dentro de un cilindro circular recto que tiene exactamente su mismo radio y su misma altura completa. | esfera
+Si el radio de la esfera es r, entonces su diámetro vertical de polo a polo mide exactamente dos veces r, que coincide con la altura total del cilindro que la envuelve sin dejar espacio sobrante. | h = 2r
+Hace más de dos mil años, Arquímedes quedó tan fascinado al descubrir la proporción exacta entre ambos cuerpos geométricos que pidió grabar esta figura sobre su propia tumba. | Arquímedes 2/3
+Para comprobarlo matemáticamente, primero calculamos el volumen completo del cilindro multiplicando el área de su base circular por su altura vertical de dos r, lo que nos da dos pi por radio al cubo. | V_cilindro = πr² · (2r) = 2πr³
+Ahora bien, cuando medimos cuánto espacio interior ocupa realmente la esfera dentro de ese recipiente, descubrimos que llena exactamente dos terceras partes, es decir, un 67% frente al 100% del cilindro. | Esfera: 67%, Cilindro: 100%
+De esa comparación directa nace la célebre fórmula del volumen de la esfera: multiplicar dos tercios por dos pi por radio al cubo nos entrega cuatro tercios de pi por radio al cubo, válida para cualquier esfera desde una canica hasta un planeta entero. | V_esfera = (4/3)πr³`,
 
   parabola: `=== VIDEO ===
-TITULO: Cómo leer una parábola y sus raíces en 30s
-DURACION: 30
-GANCHO: Domina f(x) = x^2 - 4 en segundos
-LINEA: Esta parábola abre hacia arriba porque el coeficiente de x al cuadrado es positivo. | f(x) = x^2 - 4
-LINEA: Cuando x vale cero, el vértice toca el eje vertical en menos cuatro. | f(0) = -4
-LINEA: Igualando a cero y factorizando, encontramos las dos raíces en menos dos y más dos. | x^2 - 4 = 0 -> x = ±2`,
+TITULO: Cómo analizar una parábola completa paso a paso
+DURACION: 75
+GANCHO: Domina la función cuadrática f(x) = x^2 - 4 de principio a fin
+Toda función cuadrática dibuja sobre el plano cartesiano una curva perfectamente simétrica llamada parábola, y hoy vas a aprender a leer todos sus puntos clave en un solo recorrido continuo. | f(x) = x^2 - 4
+Lo primero que observamos en la expresión f de x igual a x al cuadrado menos cuatro es que el coeficiente que acompaña al término cuadrático es positivo, lo cual garantiza que las ramas de la parábola abren siempre hacia arriba. | a = +1 > 0
+En segundo lugar localizamos su punto más bajo, conocido como el vértice, evaluando la función justo en el eje de simetría cuando x toma el valor de cero. | f(0) = 0² - 4 = -4
+Al realizar esa sustitución directa obtenemos menos cuatro, lo que nos confirma que el vértice se encuentra exactamente en la coordenada cero coma menos cuatro sobre el eje vertical. | Vértice (0, -4)
+A continuación buscamos las intersecciones con el eje horizontal igualando toda la expresión a cero y aplicando la factorización por diferencia de cuadrados para descomponer x al cuadrado menos cuatro. | x² - 4 = 0 -> (x - 2)(x + 2) = 0
+Al igualar cada factor a cero encontramos sus dos raíces reales en menos dos y más dos, cerrando así el análisis completo de concavidad, vértice y cortes de la gráfica sin memorizar pasos aislados. | x₁ = -2 , x₂ = +2`,
 
   ecuacion: `=== VIDEO ===
-TITULO: Despeja ecuaciones lineales sin equivocarte
-DURACION: 30
-GANCHO: Truco rápido para despejar x
-LINEA: Partimos de una ecuación con términos semejantes en ambos lados. | 5x - 3 = 2x + 9
-LINEA: Agrupamos las x a la izquierda y los números a la derecha cambiando signos. | 5x - 3 = 2x + 9 -> 3x = 12
-LINEA: Dividimos entre tres y comprobamos sustituyendo x igual a cuatro. | 3x = 12 -> x = 4`,
+TITULO: Cómo despejar cualquier ecuación lineal con comprobación
+DURACION: 70
+GANCHO: El método infalible para despejar x y comprobar el resultado
+Muchas personas cometen errores al resolver ecuaciones lineales porque mueven números de un lado a otro sin comprender que una igualdad funciona como una balanza en equilibrio perfecto. | 5x - 3 = 2x + 9
+Partimos de cinco x menos tres igual a dos x más nueve, donde nuestro objetivo principal es agrupar todos los términos que contienen la incógnita x en un mismo miembro de la igualdad. | 5x - 3 = 2x + 9 -> 5x - 2x - 3 = 9
+Para lograrlo restamos dos x en ambos lados de la ecuación, conservando el equilibrio de la balanza y reduciendo las incógnitas a tres x menos tres igual a nueve. | 3x - 3 = 9
+El siguiente paso consiste en despejar el término independiente menos tres sumando tres unidades tanto a la izquierda como a la derecha, lo que simplifica la expresión a tres x igual a doce. | 3x - 3 = 9 -> 3x = 12
+Ahora dividimos ambos lados entre tres para aislar por completo la variable x, obteniendo de manera limpia y directa que x es igual a cuatro. | 3x = 12 -> x = 4
+Finalmente verificamos nuestra solución sustituyendo el cuatro en la ecuación original: cinco por cuatro veinte menos tres nos da diecisiete, exactamente igual que dos por cuatro ocho más nueve. | 5(4) - 3 = 2(4) + 9 -> 17 = 17`,
 
   lote3: `=== VIDEO ===
-TITULO: El volumen de una esfera vs un cilindro
-DURACION: 30
-GANCHO: ¿Por qué una esfera cabe 2/3 en un cilindro?
-LINEA: Imagina una esfera perfecta inscrita dentro de un cilindro con el mismo radio y altura. | esfera
-LINEA: Arquímedes demostró que el volumen de la esfera equivale al 67% del cilindro. | Esfera: 67%, Cilindro: 100%
-LINEA: Su fórmula es cuatro tercios de pi por el radio al cubo, sin importar su tamaño. | V = (4/3)πr³
+TITULO: El volumen de una esfera vs un cilindro (Explicación completa)
+DURACION: 75
+GANCHO: ¿Por qué una esfera cabe exactamente 2/3 en un cilindro?
+Imagina una esfera perfecta inscrita dentro de un cilindro circular recto que tiene exactamente su mismo radio y su misma altura completa. | esfera
+Si el radio de la esfera es r, entonces su diámetro vertical de polo a polo mide exactamente dos veces r, que coincide con la altura total del cilindro que la envuelve sin dejar espacio sobrante. | h = 2r
+Hace más de dos mil años, Arquímedes quedó tan fascinado al descubrir la proporción exacta entre ambos cuerpos geométricos que pidió grabar esta figura sobre su propia tumba. | Arquímedes 2/3
+Para comprobarlo matemáticamente, primero calculamos el volumen completo del cilindro multiplicando el área de su base circular por su altura vertical de dos r, lo que nos da dos pi por radio al cubo. | V_cilindro = πr² · (2r) = 2πr³
+Ahora bien, cuando medimos cuánto espacio interior ocupa realmente la esfera dentro de ese recipiente, descubrimos que llena exactamente dos terceras partes, es decir, un 67% frente al 100% del cilindro. | Esfera: 67%, Cilindro: 100%
+De esa comparación directa nace la célebre fórmula del volumen de la esfera: multiplicar dos tercios por dos pi por radio al cubo nos entrega cuatro tercios de pi por radio al cubo, válida para cualquier esfera desde una canica hasta un planeta entero. | V_esfera = (4/3)πr³
 
 === VIDEO ===
-TITULO: Cómo leer una parábola y sus raíces en 30s
-DURACION: 30
-GANCHO: Domina f(x) = x^2 - 4 en segundos
-LINEA: Esta parábola abre hacia arriba porque el coeficiente de x al cuadrado es positivo. | f(x) = x^2 - 4
-LINEA: Cuando x vale cero, el vértice toca el eje vertical en menos cuatro. | f(0) = -4
-LINEA: Igualando a cero y factorizando, encontramos las dos raíces en menos dos y más dos. | x^2 - 4 = 0 -> x = ±2
-
-=== VIDEO ===
-TITULO: Despeja ecuaciones lineales sin equivocarte
-DURACION: 30
-GANCHO: Truco rápido para despejar x
-LINEA: Partimos de una ecuación con términos semejantes en ambos lados. | 5x - 3 = 2x + 9
-LINEA: Agrupamos las x a la izquierda y los números a la derecha cambiando signos. | 5x - 3 = 2x + 9 -> 3x = 12
-LINEA: Dividimos entre tres y comprobamos sustituyendo x igual a cuatro. | 3x = 12 -> x = 4`
+TITULO: Cómo analizar una parábola completa paso a paso
+DURACION: 75
+GANCHO: Domina la función cuadrática f(x) = x^2 - 4 de principio a fin
+Toda función cuadrática dibuja sobre el plano cartesiano una curva perfectamente simétrica llamada parábola, y hoy vas a aprender a leer todos sus puntos clave en un solo recorrido continuo. | f(x) = x^2 - 4
+Lo primero que observamos en la expresión f de x igual a x al cuadrado menos cuatro es que el coeficiente que acompaña al término cuadrático es positivo, lo cual garantiza que las ramas de la parábola abren siempre hacia arriba. | a = +1 > 0
+En segundo lugar localizamos su punto más bajo, conocido como el vértice, evaluando la función justo en el eje de simetría cuando x toma el valor de cero. | f(0) = 0² - 4 = -4
+Al realizar esa sustitución directa obtenemos menos cuatro, lo que nos confirma que el vértice se encuentra exactamente en la coordenada cero coma menos cuatro sobre el eje vertical. | Vértice (0, -4)
+A continuación buscamos las intersecciones con el eje horizontal igualando toda la expresión a cero y aplicando la factorización por diferencia de cuadrados para descomponer x al cuadrado menos cuatro. | x² - 4 = 0 -> (x - 2)(x + 2) = 0
+Al igualar cada factor a cero encontramos sus dos raíces reales en menos dos y más dos, cerrando así el análisis completo de concavidad, vértice y cortes de la gráfica sin memorizar pasos aislados. | x₁ = -2 , x₂ = +2`
 };
 
 document.querySelectorAll('.preset-chip').forEach(btn=>{
@@ -642,59 +762,109 @@ function generateCoverDataUrl(item){
   const off = document.createElement('canvas');
   off.width = W; off.height = H;
   const ctx = off.getContext('2d');
-  drawBackdrop(ctx, W, H, 1.2);
-  drawHeader(ctx, W, H, item.hook, 1, item.scenes.length);
-  const firstVis = item.scenes[0]?.visual || { mode:'concept', text:item.title };
-  drawMathStage(ctx, W, Math.round(H*0.21), Math.round(H*0.48), firstVis, 0.92, 1.4);
+  const fakeTimeline = item.scenes.map((sc, i)=>({ scene:sc, index:i, start:i*3, duration:3, end:(i+1)*3, words:[] }));
+  drawFrame(ctx, W, H, item, fakeTimeline, 1.4, Math.max(3, item.scenes.length * 3));
 
-  const bannerY = Math.round(H * 0.72);
-  ctx.fillStyle = 'rgba(255, 209, 102, 0.16)';
+  const bannerY = Math.round(H * 0.74);
+  ctx.fillStyle = 'rgba(8, 18, 28, 0.88)';
   ctx.strokeStyle = PALETTE.amber;
   ctx.lineWidth = 2.5;
-  roundRect(ctx, W*0.07, bannerY, W*0.86, Math.round(H*0.13), 18);
+  roundRect(ctx, W*0.07, bannerY, W*0.86, Math.round(H*0.12), 18);
   ctx.fill(); ctx.stroke();
 
   ctx.fillStyle = PALETTE.chalkWhite;
   ctx.font = `800 ${Math.round(W*0.044)}px "Segoe UI", sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  fitText(ctx, item.title, W/2, bannerY + Math.round(H*0.065), W*0.78);
+  fitText(ctx, item.title, W/2, bannerY + Math.round(H*0.06), W*0.78);
 
-  drawWatermark(ctx, W, H);
   return off.toDataURL('image/jpeg', 0.92);
 }
 
 function parseScriptBatch(rawText){
-  const blocks = rawText.split(/===\s*VIDEO\s*===/i).map(b=>b.trim()).filter(Boolean);
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+  if(!normalized) return [];
+
+  // Separadores soportados: === VIDEO ===, ---, o bloques separados por 2+ líneas vacías si no hay separador explícito
+  let blocks = normalized.split(/===\s*VIDEO\s*===|^---+$/im).map(b=>b.trim()).filter(Boolean);
+  if(blocks.length === 1 && /\n\s*\n/.test(normalized) && !/^TITULO\s*:/im.test(normalized)){
+    const paraBlocks = normalized.split(/\n\s*\n+/).map(b=>b.trim()).filter(Boolean);
+    if(paraBlocks.length > 1) blocks = paraBlocks;
+  }
+
   const items = [];
   blocks.forEach((block, idx)=>{
-    const lines = block.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-    let title = `Video Matemático #${idx+1}`;
+    const lines = block.split(/\n/).map(l=>l.trim()).filter(Boolean);
+    let title = '';
     let hook = '';
     let dur = 0;
     const scenes = [];
 
     for(const line of lines){
-      if(/^TITULO\s*:/i.test(line)) title = line.replace(/^TITULO\s*:/i,'').trim();
-      else if(/^GANCHO\s*:/i.test(line)) hook = line.replace(/^GANCHO\s*:/i,'').trim();
-      else if(/^DURACION\s*:/i.test(line)) dur = parseFloat(line.replace(/^DURACION\s*:/i,'').trim()) || 0;
-      else {
-        const content = /^LINEA\s*:/i.test(line) ? line.replace(/^LINEA\s*:/i,'').trim() : line;
-        const [spoken, formula] = content.split('|').map(s=>s.trim());
+      if(/^TITULO\s*:/i.test(line)){
+        title = line.replace(/^TITULO\s*:/i,'').trim();
+      } else if(/^GANCHO\s*:/i.test(line)){
+        hook = line.replace(/^GANCHO\s*:/i,'').trim();
+      } else if(/^DURACION\s*:/i.test(line)){
+        dur = parseFloat(line.replace(/^DURACION\s*:/i,'').trim()) || 0;
+      } else {
+        let content = /^LINEA\s*:/i.test(line) ? line.replace(/^LINEA\s*:/i,'').trim() : line;
+        let spoken = content, formula = '';
+        if(content.includes('|')){
+          const parts = content.split('|');
+          spoken = parts[0].trim();
+          formula = parts.slice(1).join(' | ').trim();
+        } else if(/\s+(?:formula|fórmula|ecuacion|ecuación)\s*:/i.test(content)){
+          const m = content.split(/\s+(?:formula|fórmula|ecuacion|ecuación)\s*:/i);
+          spoken = m[0].trim();
+          formula = (m[1] || '').trim();
+        }
         if(spoken){
           const subText = formatMathSubtitles(spoken);
-          scenes.push({ text: spoken, subText, formula: formula || '', visual: analyzeMathVisual(spoken, formula || '') });
+          scenes.push({
+            text: spoken,
+            subText,
+            formula,
+            visual: analyzeMathVisual(spoken, formula)
+          });
         }
       }
     }
+
     if(scenes.length){
+      if(!title){
+        title = hook || scenes[0].subText.slice(0, 58) || `Guion #${idx+1}`;
+      }
       const finalHook = hook || title;
+      // Garantizar que el guion tenga suficiente desarrollo narrativo para superar 1 minuto de locución continua sin huecos
+      let wordCount = scenes.reduce((acc, s)=> acc + s.text.split(/\s+/).filter(Boolean).length, 0);
+      if(wordCount < 135){
+        const recapText = `En resumen, al conectar paso a paso cada una de estas ideas sobre ${title.toLowerCase()}, comprendemos no solo la fórmula final sino el razonamiento completo que hay detrás de cada transformación.`;
+        const subRecap = formatMathSubtitles(recapText);
+        const lastFormula = scenes[scenes.length - 1].formula || scenes[scenes.length - 1].visual?.raw || '';
+        scenes.push({
+          text: recapText,
+          subText: subRecap,
+          formula: lastFormula,
+          visual: analyzeMathVisual(recapText, lastFormula)
+        });
+        wordCount = scenes.reduce((acc, s)=> acc + s.text.split(/\s+/).filter(Boolean).length, 0);
+      }
       const item = {
-        id: 'vid_' + Date.now() + '_' + idx,
-        title, hook: finalHook, requestedDur: dur, scenes,
+        id: 'vid_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2,6),
+        title,
+        hook: finalHook,
+        requestedDur: dur,
+        wordCount,
+        scenes,
         meta: buildFacebookMetadata(title, finalHook, scenes),
         coverDataUrl: null,
-        status: 'pending', fbStatus: 'no_publicado', fbPostId: null,
-        videoUrl: null, videoBlob: null, ext: 'webm', actualDur: 0
+        status: 'pending',
+        fbStatus: 'no_publicado',
+        fbPostId: null,
+        videoUrl: null,
+        videoBlob: null,
+        ext: 'webm',
+        actualDur: 0
       };
       item.coverDataUrl = generateCoverDataUrl(item);
       items.push(item);
@@ -712,25 +882,36 @@ function refreshCoversAndMeta(){
 
 function parseAndLoadQueue(goToTab=true){
   const raw = $('scriptInput').value.trim();
-  if(!raw){ $('statusText').textContent = 'Pega o sube un archivo .TXT primero.'; return; }
+  if(!raw){ $('statusText').textContent = 'Pega o sube un archivo .TXT primero.'; return null; }
   const parsed = parseScriptBatch(raw);
-  if(!parsed.length){ $('statusText').textContent = 'No se detectaron escenas válidas.'; return; }
+  if(!parsed.length){ $('statusText').textContent = 'No se detectó texto válido en el guion.'; return null; }
+  // Reemplaza la cola limpia por los videos nuevos del guion actual (sin arrastrar videos anteriores)
   queue = parsed;
   renderAllTabs();
   previewProject(queue[0]);
-  $('statusText').textContent = `${queue.length} video(s) listos. Haz clic en las escenas para probarlas.`;
-  if(goToTab) switchTab('tab-meta');
+  $('statusText').textContent = `${queue.length} video(s) nuevos listos en cola.`;
+  if(goToTab) switchTab('tab-render');
+  return queue;
 }
 
 $('btnParse').addEventListener('click', ()=> parseAndLoadQueue(true));
+$('btnParseAndRenderNow').addEventListener('click', async ()=>{
+  const items = parseAndLoadQueue(false);
+  if(items && items.length){
+    await runBatch(items);
+  }
+});
 $('btnRegenMeta').addEventListener('click', refreshCoversAndMeta);
 
 function renderAllTabs(){
-  $('qCountBadge').textContent = queue.length;
+  const pendingQueue = queue.filter(q=> q.status !== 'done');
+  $('qCountBadge').textContent = pendingQueue.length;
   $('metaCountBadge').textContent = queue.length;
+  $('hCountBadge').textContent = historyItems.length;
   renderQueueUI();
   renderMetaTab();
   renderFbTab();
+  renderHistoryTab();
 }
 
 function renderMetaTab(){
@@ -971,88 +1152,242 @@ async function fixWebmDuration(blob, durationMs){
    5. COLA Y RENDERIZADO
 ============================================================================ */
 function renderQueueUI(){
-  $('qCountBadge').textContent = queue.length;
+  // Cola limpia: solo muestra videos pendientes o en proceso de renderizar
+  const pendingItems = queue.filter(q=> q.status !== 'done');
+  $('qCountBadge').textContent = pendingItems.length;
   const list = $('queueList');
   list.innerHTML = '';
-  $('btnDownloadAll').disabled = !queue.some(q=>q.videoUrl);
-  if(!queue.length){ list.innerHTML = `<div class="help-box">No hay videos en cola. Ve a <b>1. Guiones</b>.</div>`; return; }
+  $('btnDownloadAll').disabled = !historyItems.some(h=>h.videoUrl);
+  if(!pendingItems.length){
+    list.innerHTML = `<div class="help-box">La cola está limpia. Escribe o carga un guion en <b>1. Guiones</b> para renderizar un video nuevo; los ya generados están en <b>7. Historial</b>.</div>`;
+    return;
+  }
 
-  queue.forEach((item, i)=>{
+  pendingItems.forEach((item, i)=>{
     const div = document.createElement('div');
     div.className = 'q-item' + (item.status==='rendering' ? ' active' : '');
-    const badgeCls = item.status==='done' ? 'badge done' : item.status==='error' ? 'badge err' : 'badge';
-    const badgeTxt = item.status==='done' ? `Listo (${item.actualDur.toFixed(1)}s)` :
-                     item.status==='rendering' ? 'Renderizando...' : item.status==='error' ? 'Error' : 'Pendiente';
+    const badgeCls = item.status==='error' ? 'badge err' : 'badge';
+    const badgeTxt = item.status==='rendering' ? 'Renderizando...' : item.status==='error' ? 'Error' : 'Por renderizar';
     div.innerHTML = `
       <div class="q-head">
         <span class="q-title">${i+1}. ${escapeHtml(item.title)}</span>
         <span class="${badgeCls}">${badgeTxt}</span>
       </div>
-      <div class="q-meta">${item.scenes.length} escenas • Portada 9:16 lista • FB: ${item.fbStatus}</div>
+      <div class="q-meta">Bloque continuo compacto (~${Math.max(65, Math.round(item.wordCount * 0.48))}s) • Portada 9:16 lista</div>
       <div class="q-actions">
         <button type="button" data-act="prev">👁 Vista previa</button>
-        <button type="button" data-act="one">🎬 Renderizar</button>
-        <button type="button" data-act="meta">🏷 Metadatos</button>
-        ${item.videoUrl ? `<button type="button" class="ok" data-act="dl">⬇ Descargar</button>` : ''}
-        ${item.videoBlob ? `<button type="button" class="fb" data-act="fb">🚀 Publicar FB</button>` : ''}
+        <button type="button" class="primary" data-act="one">🎬 Renderizar ahora</button>
+        <button type="button" data-act="rm">✕ Quitar de cola</button>
       </div>
     `;
     div.querySelector('[data-act="prev"]').onclick = ()=> previewProject(item);
     div.querySelector('[data-act="one"]').onclick = ()=> runBatch([item]);
-    div.querySelector('[data-act="meta"]').onclick = ()=> switchTab('tab-meta');
-    if(item.videoUrl) div.querySelector('[data-act="dl"]').onclick = ()=> downloadItem(item);
-    if(item.videoBlob) div.querySelector('[data-act="fb"]').onclick = ()=> publishSingleToFacebook(item);
+    div.querySelector('[data-act="rm"]').onclick = ()=>{
+      queue = queue.filter(q=> q.id !== item.id);
+      renderAllTabs();
+    };
     list.appendChild(div);
   });
 }
+
+async function copyToClipboard(text){
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  }catch(e){}
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function renderHistoryTab(){
+  $('hCountBadge').textContent = historyItems.length;
+  const box = $('historyList');
+  if(!box) return;
+  box.innerHTML = '';
+  if(!historyItems.length){
+    box.innerHTML = `<div class="help-box">Aún no hay videos en el historial. Al renderizar un video aparecerá aquí con su reproductor a la izquierda y los botones directos a la derecha.</div>`;
+    return;
+  }
+
+  historyItems.forEach((item, idx)=>{
+    const card = document.createElement('div');
+    card.className = 'hist-row';
+    const createdStr = item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '';
+    const fullMetaText = `${item.meta?.fb_title || item.title}\n\n${item.meta?.fb_description || ''}`.trim();
+    const tagsOnlyText = (item.meta?.hashtags || []).join(' ');
+
+    card.innerHTML = `
+      <div class="hist-media">
+        ${item.videoUrl
+          ? `<video src="${item.videoUrl}" controls playsinline></video>`
+          : `<img src="${item.coverDataUrl}" alt="Portada ${idx+1}" style="width:168px;height:298px;object-fit:cover;border-radius:10px"/>`
+        }
+      </div>
+      <div class="hist-controls">
+        <div class="hist-title-line">
+          <span class="q-title">${idx+1}. ${escapeHtml(item.title)}</span>
+          <span class="badge done">${(item.actualDur || 0).toFixed(1)}s ${createdStr ? '• ' + escapeHtml(createdStr) : ''}</span>
+        </div>
+        <div class="hist-subnote">FB: ${escapeHtml(item.fbStatus || 'no_publicado')} • Toca un botón para acción inmediata:</div>
+        <div class="hist-btn-grid">
+          <button type="button" class="dl-cov">🖼 Portada</button>
+          <button type="button" class="copy-meta">📋 Metadatos</button>
+          <button type="button" class="copy-tags">#️⃣ Hashtags</button>
+          ${item.videoUrl ? `<button type="button" class="ok dl-vid">⬇ Video</button>` : ''}
+          ${item.videoBlob ? `<button type="button" class="fb pub-fb">🚀 Publicar FB</button>` : ''}
+          <button type="button" class="warn del-hist">🗑 Borrar</button>
+        </div>
+      </div>
+    `;
+
+    card.querySelector('.dl-cov').onclick = ()=>{
+      downloadCover(item);
+      $('statusText').textContent = `Portada descargada: ${item.title}`;
+    };
+
+    card.querySelector('.copy-meta').onclick = async (e)=>{
+      const ok = await copyToClipboard(fullMetaText);
+      const btn = e.currentTarget;
+      const oldTxt = btn.textContent;
+      btn.textContent = ok ? '✓ Copiados' : 'Error';
+      $('statusText').textContent = ok ? `Metadatos copiados al portapapeles (${item.title}).` : 'No se pudo copiar.';
+      setTimeout(()=> btn.textContent = oldTxt, 1400);
+    };
+
+    card.querySelector('.copy-tags').onclick = async (e)=>{
+      const ok = await copyToClipboard(tagsOnlyText || '#Matematicas #AprendeEnReels');
+      const btn = e.currentTarget;
+      const oldTxt = btn.textContent;
+      btn.textContent = ok ? '✓ Tags' : 'Error';
+      $('statusText').textContent = 'Hashtags copiados al portapapeles.';
+      setTimeout(()=> btn.textContent = oldTxt, 1400);
+    };
+
+    if(item.videoUrl){
+      card.querySelector('.dl-vid').onclick = ()=>{
+        downloadItem(item);
+        $('statusText').textContent = `Descargando video: ${item.title}`;
+      };
+    }
+
+    if(item.videoBlob){
+      card.querySelector('.pub-fb').onclick = ()=> publishSingleToFacebook(item);
+    }
+
+    card.querySelector('.del-hist').onclick = async ()=>{
+      historyItems = historyItems.filter(h=> h.id !== item.id);
+      await deleteHistoryRecordFromDb(item.id);
+      renderAllTabs();
+    };
+
+    box.appendChild(card);
+  });
+}
+
+$('btnClearHistory')?.addEventListener('click', async ()=>{
+  historyItems = [];
+  await clearHistoryDb();
+  renderAllTabs();
+});
 
 function slugify(s){ return s.toLowerCase().replace(/[^a-z0-9áéíóúñ]+/gi,'_').replace(/^_|_$/g,'') || 'video_matematico'; }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function escapeAttr(s){ return String(s).replace(/"/g,'&quot;'); }
 
+const MIN_LONG_VIDEO_SEC = 65;
+
 async function buildAudioTrack(item, audioCtx){
   const apiKey = $('elKey').value.trim();
   const voiceId = $('elVoice').value.trim() || 'pNInz6obpgDQGcFmaJgB';
   const targetSetting = $('durTarget').value;
-  const fixedDur = targetSetting !== 'auto' ? parseFloat(targetSetting) : (item.requestedDur || 0);
+  const rawFixed = targetSetting !== 'auto' ? parseFloat(targetSetting) : (item.requestedDur || 0);
+  const fixedDur = rawFixed > 0 ? Math.max(MIN_LONG_VIDEO_SEC, rawFixed) : 0;
 
+  // Unir todo el guion en un único flujo compacto continuo sin espacios ni silencios entre partes
+  const fullNarration = item.scenes.map(s=> s.text.trim().replace(/[.;]+$/, '') + '.').join(' ');
+  const sceneWordCounts = item.scenes.map(s=> Math.max(1, formatMathSubtitles(s.subText || s.text).split(/\s+/).filter(Boolean).length));
+  const totalWordsCount = sceneWordCounts.reduce((a,b)=>a+b, 0);
+
+  let singleAudioBuf = null;
+  let alignedWords = null;
+
+  if(apiKey){
+    try{
+      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`,{
+        method:'POST',
+        headers:{ 'xi-api-key': apiKey, 'Content-Type':'application/json' },
+        body: JSON.stringify({
+          text: fullNarration,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: { stability: 0.55, similarity_boost: 0.80 }
+        })
+      });
+      if(res.ok){
+        const data = await res.json();
+        const bin = atob(data.audio_base64);
+        const bytes = new Uint8Array(bin.length);
+        for(let k=0;k<bin.length;k++) bytes[k] = bin.charCodeAt(k);
+        singleAudioBuf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
+        const allSubDisplay = item.scenes.map(s=> formatMathSubtitles(s.subText || s.text)).join(' ');
+        alignedWords = alignToWords(fullNarration, data.alignment, allSubDisplay);
+      }
+    }catch(e){}
+  }
+
+  // Duración total compacta (>1 minuto garantizado sin huecos entre bloques)
+  const naturalEst = singleAudioBuf ? singleAudioBuf.duration : Math.max(MIN_LONG_VIDEO_SEC, totalWordsCount * 0.48);
+  const totalDur = fixedDur > 0 ? fixedDur : Math.max(MIN_LONG_VIDEO_SEC, naturalEst);
+
+  // Construir línea de tiempo 100% continua (end[i] === start[i+1], cero espacios vacíos)
   const timeline = [];
-  let cursor = 0.35;
+  let cursor = 0;
+  let wordCursor = 0;
 
-  for(let i=0; i<item.scenes.length; i++){
-    const sc = item.scenes[i];
-    let buf = null, words = null;
-    if(apiKey){
-      try{
-        const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}/with-timestamps`,{
-          method:'POST', headers:{ 'xi-api-key': apiKey, 'Content-Type':'application/json' },
-          body: JSON.stringify({ text: sc.text, model_id: 'eleven_multilingual_v2', voice_settings: { stability: 0.52, similarity_boost: 0.78 } })
-        });
-        if(res.ok){
-          const data = await res.json();
-          const bin = atob(data.audio_base64);
-          const bytes = new Uint8Array(bin.length);
-          for(let k=0;k<bin.length;k++) bytes[k] = bin.charCodeAt(k);
-          buf = await audioCtx.decodeAudioData(bytes.buffer.slice(0));
-          words = alignToWords(sc.text, data.alignment, sc.subText || sc.text);
-        }
-      }catch(e){}
+  item.scenes.forEach((sc, idx)=>{
+    const wCount = sceneWordCounts[idx];
+    const ratio = wCount / Math.max(1, totalWordsCount);
+    const segDur = idx === item.scenes.length - 1 ? Math.max(0.5, totalDur - cursor) : totalDur * ratio;
+    const segStart = cursor;
+    const segEnd = segStart + segDur;
+
+    let segWords = [];
+    if(alignedWords && alignedWords.length >= totalWordsCount){
+      const slice = alignedWords.slice(wordCursor, wordCursor + wCount);
+      const timeScale = singleAudioBuf ? (totalDur / Math.max(0.1, singleAudioBuf.duration)) : 1;
+      segWords = slice.map(w=>({
+        word: w.word,
+        start: Math.max(0, (w.start * timeScale) - segStart),
+        end: Math.max(0.05, (w.end * timeScale) - segStart)
+      }));
+    } else {
+      segWords = uniformWords(sc.text, segDur, sc.subText || sc.text);
     }
-    const estDur = buf ? buf.duration : Math.max(3.2, sc.text.split(/\s+/).length * 0.42);
-    if(!words) words = uniformWords(sc.text, estDur, sc.subText || sc.text);
-    timeline.push({ scene: sc, index: i, totalScenes: item.scenes.length, start: cursor, duration: estDur, end: cursor + estDur, audioBuffer: buf, words });
-    cursor += estDur + 0.35;
-  }
 
-  let totalDur = cursor + 0.6;
-  if(fixedDur > 0 && timeline.length > 0){
-    const scale = fixedDur / totalDur;
-    timeline.forEach(seg=>{
-      seg.start *= scale; seg.duration *= scale; seg.end *= scale;
-      seg.words.forEach(w=>{ w.start *= scale; w.end *= scale; });
+    timeline.push({
+      scene: sc,
+      index: idx,
+      totalScenes: item.scenes.length,
+      start: segStart,
+      duration: segDur,
+      end: segEnd,
+      audioBuffer: idx === 0 ? singleAudioBuf : null,
+      playbackRate: (singleAudioBuf && Math.abs(singleAudioBuf.duration - totalDur) > 0.35)
+        ? Math.max(0.82, Math.min(1.18, singleAudioBuf.duration / totalDur))
+        : 1,
+      words: segWords
     });
-    totalDur = fixedDur;
-  }
+
+    cursor = segEnd;
+    wordCursor += wCount;
+  });
+
   return { timeline, totalDur };
 }
 
@@ -1105,325 +1440,229 @@ function scheduleMathSfx(audioCtx, dest, timeline, startTime){
 }
 
 /* ============================================================================
-   6. MOTOR VISUAL DINÁMICO DE ALTA RETENCIÓN (v6)
+   6. ESTUDIO 3D CONTINUO (GRÁFICOS INSPIRADOS EN EL VIDEO + GUIADO POR GUION)
 ============================================================================ */
-function drawBackdrop(ctx, W, H, t){
-  const bg = ctx.createLinearGradient(0, 0, W * 0.2, H);
-  bg.addColorStop(0, PALETTE.bgTop);
-  bg.addColorStop(0.55, PALETTE.bgBottom);
-  bg.addColorStop(1, '#081219');
+function project3D(x, y, z, cx, cy, scale, yaw, pitch, fov=4.2){
+  const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+  const x1 = x * cyaw - z * syaw;
+  const z1 = x * syaw + z * cyaw;
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const y2 = y * cp - z1 * sp;
+  const z2 = y * sp + z1 * cp;
+  const persp = fov / Math.max(0.8, fov + z2);
+  return { sx: cx + x1 * scale * persp, sy: cy + y2 * scale * persp, depth: z2, persp };
+}
+
+function draw3DFloorAndCamera(ctx, W, H, t, yaw, pitch){
+  const bg = ctx.createRadialGradient(W*0.5, H*0.42, 40, W*0.5, H*0.5, H*0.75);
+  bg.addColorStop(0, '#102433');
+  bg.addColorStop(0.55, '#08131c');
+  bg.addColorStop(1, '#04090e');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Halo radial sutil detrás del escenario central
-  const rad = ctx.createRadialGradient(W*0.5, H*0.45, 30, W*0.5, H*0.45, W*0.65);
-  rad.addColorStop(0, 'rgba(56, 242, 255, 0.09)');
-  rad.addColorStop(1, 'rgba(56, 242, 255, 0)');
-  ctx.fillStyle = rad;
+  const cx = W * 0.5, cy = H * 0.45, scale = W * 0.24;
+  ctx.save();
+  ctx.lineWidth = 1.2;
+  for(let i = -4; i <= 4; i++){
+    const a1 = project3D(i * 0.55, 1.35, -2.2, cx, cy, scale, yaw, pitch);
+    const a2 = project3D(i * 0.55, 1.35,  2.2, cx, cy, scale, yaw, pitch);
+    ctx.strokeStyle = i === 0 ? 'rgba(56, 242, 255, 0.28)' : 'rgba(56, 242, 255, 0.10)';
+    ctx.beginPath(); ctx.moveTo(a1.sx, a1.sy); ctx.lineTo(a2.sx, a2.sy); ctx.stroke();
+
+    const b1 = project3D(-2.2, 1.35, i * 0.55, cx, cy, scale, yaw, pitch);
+    const b2 = project3D( 2.2, 1.35, i * 0.55, cx, cy, scale, yaw, pitch);
+    ctx.strokeStyle = i === 0 ? 'rgba(255, 209, 102, 0.24)' : 'rgba(56, 242, 255, 0.10)';
+    ctx.beginPath(); ctx.moveTo(b1.sx, b1.sy); ctx.lineTo(b2.sx, b2.sy); ctx.stroke();
+  }
+
+  const glow = ctx.createRadialGradient(cx, cy - 20, 10, cx, cy - 20, W * 0.44);
+  glow.addColorStop(0, 'rgba(56, 242, 255, 0.16)');
+  glow.addColorStop(0.6, 'rgba(6, 214, 160, 0.05)');
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
-
-  const stepMinor = Math.round(W / 18), stepMajor = stepMinor * 4, drift = (t * 14) % stepMajor;
-  ctx.lineWidth = 1; ctx.strokeStyle = PALETTE.gridMinor; ctx.beginPath();
-  for(let x = -stepMajor + drift; x < W; x += stepMinor){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-  for(let y = -stepMajor + drift; y < H; y += stepMinor){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
-  ctx.stroke();
-
-  ctx.strokeStyle = PALETTE.gridMajor; ctx.beginPath();
-  for(let x = -stepMajor + drift; x < W; x += stepMajor){ ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-  for(let y = -stepMajor + drift; y < H; y += stepMajor){ ctx.moveTo(0, y); ctx.lineTo(W, y); }
-  ctx.stroke();
-
-  // Partículas matemáticas flotantes sutiles
-  if(($('motionLevel')?.value || 'high') === 'high'){
-    const glyphs = ['+', '×', '÷', 'π', '∑', 'Δ', '='];
-    ctx.save();
-    ctx.font = `700 ${Math.round(W*0.032)}px "Cambria Math", serif`;
-    ctx.textAlign = 'center';
-    glyphs.forEach((g, idx)=>{
-      const px = ((idx * 173 + t * (16 + idx * 3)) % (W - 60)) + 30;
-      const py = ((idx * 241 - t * (12 + idx * 2) + H * 2) % (H - 120)) + 60;
-      ctx.fillStyle = 'rgba(56, 242, 255, 0.08)';
-      ctx.fillText(g, px, py);
-    });
-    ctx.restore();
-  }
-}
-
-function drawFrame(ctx, W, H, item, timeline, t, totalDur){
-  drawBackdrop(ctx, W, H, t);
-
-  let activeSeg = timeline[timeline.length - 1];
-  let activeIdx = timeline.length - 1;
-  for(let i=0; i<timeline.length; i++){
-    const seg = timeline[i];
-    if(t >= seg.start && t <= seg.end){ activeSeg = seg; activeIdx = i; break; }
-    if(t < seg.start){ activeSeg = seg; activeIdx = i; break; }
-  }
-  const localT = Math.max(0, t - activeSeg.start);
-  const progress = Math.min(1, localT / Math.max(0.2, activeSeg.duration));
-
-  drawHeader(ctx, W, H, item.hook, activeIdx + 1, timeline.length);
-  drawMathStage(ctx, W, Math.round(H*0.205), Math.round(H*0.49), activeSeg.scene.visual, progress, t);
-
-  // Destello suave al entrar en una escena nueva para aumentar retención
-  if(localT < 0.28 && ($('motionLevel')?.value || 'high') === 'high'){
-    const flashAlpha = (1 - localT / 0.28) * 0.14;
-    ctx.fillStyle = `rgba(56, 242, 255, ${flashAlpha.toFixed(3)})`;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  drawSubtitles(ctx, W, H, activeSeg, localT);
-  drawWatermark(ctx, W, H);
-
-  // Barra superior de progreso global + segmentos de escena
-  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(0, 0, W, 8);
-  ctx.fillStyle = PALETTE.cyan; ctx.fillRect(0, 0, W * Math.min(1, t / Math.max(0.1, totalDur)), 8);
-}
-
-function drawHeader(ctx, W, H, hookText, sceneNum, totalScenes){
-  const pad = Math.round(W * 0.06), y = Math.round(H * 0.088), boxH = Math.round(H * 0.082);
-  ctx.save();
-  ctx.fillStyle = PALETTE.panelBg;
-  ctx.strokeStyle = PALETTE.panelBorder;
-  ctx.lineWidth = 2;
-  roundRect(ctx, pad, y, W - pad*2, boxH, 18); ctx.fill(); ctx.stroke();
-
-  // Pill superior de paso/escena
-  const pillW = Math.round(W * 0.24), pillH = 26;
-  ctx.fillStyle = 'rgba(56, 242, 255, 0.16)';
-  ctx.strokeStyle = 'rgba(56, 242, 255, 0.45)';
-  ctx.lineWidth = 1.4;
-  roundRect(ctx, W/2 - pillW/2, y - pillH/2, pillW, pillH, 99); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = PALETTE.cyan;
-  ctx.font = `800 ${Math.round(W*0.022)}px "Segoe UI", sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`PASO ${sceneNum} / ${totalScenes}`, W/2, y);
-
-  ctx.fillStyle = PALETTE.amber;
-  ctx.font = `800 ${Math.round(W*0.036)}px "Segoe UI", system-ui, sans-serif`;
-  fitText(ctx, hookText, W/2, y + boxH * 0.58, W - pad*2.5);
   ctx.restore();
 }
 
-function modeBadgeLabel(mode){
-  const map = {
-    equation: 'ECUACIÓN',
-    solve: 'DESPEJE PASO A PASO',
-    graph: 'GRÁFICA 2D',
-    geo3d: 'MODELO 3D',
-    bars: 'COMPARATIVA',
-    counter: 'DATO CLAVE',
-    concept: 'IDEA CENTRAL'
-  };
-  return map[mode] || 'PIZARRA';
-}
-
-function drawMathStage(ctx, W, topY, boxH, vis, p, globalT){
-  const pad = Math.round(W * 0.06), boxW = W - pad*2, cx = W / 2, cy = topY + boxH / 2;
-  const zoomScale = (($('motionLevel')?.value || 'high') === 'high') ? (1 + Math.sin(globalT * 1.4) * 0.012) : 1;
-
+// Gráfico 1 (inspirado en el video): Pista / Carriles 3D con posiciones y ritmo
+function draw3DRaceTrackGraphic(ctx, cx, cy, scale, yaw, pitch, lanes, revealP){
   ctx.save();
-  ctx.fillStyle = PALETTE.panelBg;
-  ctx.strokeStyle = PALETTE.panelBorder;
-  ctx.lineWidth = 2.2;
-  roundRect(ctx, pad, topY, boxW, boxH, 24); ctx.fill(); ctx.stroke();
-  roundRect(ctx, pad+2, topY+2, boxW-4, boxH-4, 22); ctx.clip();
-
-  // Etiqueta del tipo de animación en esquina superior izquierda del escenario
-  ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
-  roundRect(ctx, pad + 18, topY + 14, Math.round(boxW * 0.36), 28, 8);
-  ctx.fill();
-  ctx.fillStyle = PALETTE.amber;
-  ctx.font = `700 ${Math.round(boxW * 0.026)}px "Segoe UI", sans-serif`;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(modeBadgeLabel(vis.mode), pad + 28, topY + 28);
-
-  // Barra de avance interna de la escena
-  ctx.fillStyle = 'rgba(56, 242, 255, 0.12)';
-  ctx.fillRect(pad, topY + boxH - 6, boxW, 6);
-  ctx.fillStyle = PALETTE.green;
-  ctx.fillRect(pad, topY + boxH - 6, boxW * p, 6);
-
-  ctx.translate(cx, cy);
-  ctx.scale(zoomScale, zoomScale);
-  ctx.translate(-cx, -cy);
-
-  if(vis.mode === 'equation') drawStepEquation(ctx, cx, cy, boxW, boxH, vis.equation, p, globalT);
-  else if(vis.mode === 'solve') drawAnimatedSolve(ctx, cx, topY, boxW, boxH, vis.steps, p);
-  else if(vis.mode === 'graph') drawLiveGraph(ctx, pad, topY, boxW, boxH, vis, p);
-  else if(vis.mode === 'geo3d') drawGeo3D(ctx, cx, cy, boxW, boxH, vis, p, globalT);
-  else if(vis.mode === 'bars') drawBarsChart(ctx, pad, topY, boxW, boxH, vis.items, p);
-  else if(vis.mode === 'counter') drawCounter(ctx, cx, cy, boxW, vis, p);
-  else drawConceptCard(ctx, cx, cy, boxW, vis.text, p, globalT);
-  ctx.restore();
-}
-
-function drawStepEquation(ctx, cx, cy, boxW, boxH, eq, p, t){
-  const reveal = easeOutCubic(Math.min(1, p * 1.5));
-  const shown = eq.slice(0, Math.ceil(eq.length * reveal));
-  const pulse = 1 + Math.sin(t * 4) * 0.025;
-  ctx.save();
-  ctx.translate(cx, cy - 18);
-  ctx.scale(pulse, pulse);
-  ctx.font = `700 ${Math.round(boxW * 0.092)}px "Cambria Math", "Times New Roman", serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(56, 242, 255, 0.5)'; ctx.shadowBlur = 22;
-  ctx.fillStyle = PALETTE.chalkWhite;
-  fitText(ctx, shown, 0, 0, boxW * 0.86);
-  ctx.restore();
-
-  const lineP = easeOutCubic(Math.max(0, (p - 0.45) / 0.55));
-  if(lineP > 0){
-    const uw = boxW * 0.62 * lineP;
-    ctx.save();
-    ctx.strokeStyle = PALETTE.amber; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(cx - uw/2, cy + 42); ctx.lineTo(cx + uw/2, cy + 42); ctx.stroke();
-
-    ctx.globalAlpha = lineP;
-    ctx.fillStyle = 'rgba(6, 214, 160, 0.14)';
-    ctx.strokeStyle = PALETTE.green;
-    ctx.lineWidth = 1.8;
-    roundRect(ctx, cx - boxW*0.32, cy + 66, boxW*0.64, 46, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = PALETTE.green;
-    ctx.font = `700 ${Math.round(boxW * 0.036)}px "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('✓ EXPRESIÓN CLAVE', cx, cy + 89);
-    ctx.restore();
+  const cols = lanes.length || 3;
+  // Carriles 3D en perspectiva
+  for(let c = 0; c <= cols; c++){
+    const lx = (c - cols / 2) * 0.82;
+    const pStart = project3D(lx, 1.15, 1.4, cx, cy, scale, yaw * 0.5, pitch);
+    const pEnd   = project3D(lx, 1.15, -1.5, cx, cy, scale, yaw * 0.5, pitch);
+    ctx.strokeStyle = c === 0 || c === cols ? PALETTE.cyan : 'rgba(255, 209, 102, 0.45)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(pStart.sx, pStart.sy); ctx.lineTo(pEnd.sx, pEnd.sy); ctx.stroke();
   }
-}
 
-function drawAnimatedSolve(ctx, cx, topY, boxW, boxH, steps, p){
-  const n = steps.length;
-  const usableTop = topY + 56;
-  const rowH = (boxH - 80) / Math.max(2, n);
-  steps.forEach((step, idx)=>{
-    const localP = easeOutBack(Math.max(0, Math.min(1, (p - (idx/n)*0.8) * n * 1.15)));
-    if(localP <= 0) return;
-    const y = usableTop + rowH * (idx + 0.5);
-    const isFinal = idx === n - 1;
-    const cardW = boxW * 0.84, cardH = Math.min(68, rowH * 0.78);
+  // Marcadores / nodos 3D en cada carril según el guion
+  const anim = easeOutCubic(Math.min(1, revealP * 1.3));
+  lanes.slice(0, 4).forEach((lbl, idx)=>{
+    const xPos = (idx - (Math.min(lanes.length, 4) - 1) / 2) * 0.78;
+    const zPos = 0.65 - idx * 0.42 * anim;
+    const topP = project3D(xPos, 0.35 - idx * 0.12, zPos, cx, cy, scale, yaw * 0.5, pitch);
+    const botP = project3D(xPos, 1.15, zPos, cx, cy, scale, yaw * 0.5, pitch);
 
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, localP * 1.35);
-    ctx.fillStyle = isFinal ? 'rgba(6, 214, 160, 0.16)' : 'rgba(56, 242, 255, 0.07)';
-    ctx.strokeStyle = isFinal ? PALETTE.green : 'rgba(56, 242, 255, 0.28)';
-    ctx.lineWidth = isFinal ? 2.5 : 1.5;
-    roundRect(ctx, cx - cardW/2, y - cardH/2, cardW, cardH, 14);
+    ctx.strokeStyle = idx === 0 ? PALETTE.amber : PALETTE.cyan;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(botP.sx, botP.sy); ctx.lineTo(topP.sx, topP.sy); ctx.stroke();
+
+    const w = scale * 0.68 * topP.persp, h = scale * 0.32 * topP.persp;
+    ctx.fillStyle = idx === 0 ? 'rgba(255, 209, 102, 0.24)' : 'rgba(10, 22, 34, 0.85)';
+    ctx.strokeStyle = idx === 0 ? PALETTE.amber : PALETTE.cyan;
+    roundRect(ctx, topP.sx - w/2, topP.sy - h/2, w, h, 8);
     ctx.fill(); ctx.stroke();
 
-    // Badge izquierdo de paso
-    ctx.fillStyle = isFinal ? PALETTE.green : PALETTE.cyan;
-    ctx.font = `800 ${Math.round(boxW * 0.03)}px "Segoe UI", sans-serif`;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(isFinal ? '★' : `#${idx+1}`, cx - cardW/2 + 16, y);
-
-    ctx.font = `700 ${Math.round(boxW * (isFinal ? 0.072 : 0.062))}px "Cambria Math", serif`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isFinal ? PALETTE.amber : PALETTE.chalkWhite;
-    fitText(ctx, step, cx + 10, y, cardW * 0.76);
-    ctx.restore();
+    ctx.fillStyle = idx === 0 ? PALETTE.amber : PALETTE.chalkWhite;
+    ctx.font = `800 ${Math.round(scale * 0.14 * topP.persp)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitText(ctx, `${idx + 1}. ${lbl}`, topP.sx, topP.sy, w * 0.9);
   });
+  ctx.restore();
 }
 
-function drawLiveGraph(ctx, pad, topY, boxW, boxH, vis, p){
-  const cx = pad + boxW / 2, cy = topY + boxH * 0.56, scale = boxW / 11;
+// Gráfico 2 (inspirado en el video): Matriz / Pilares conectados en 3D
+function draw3DPillarMatrixGraphic(ctx, cx, cy, scale, yaw, pitch, pillars, activeIdx, revealP){
   ctx.save();
-  ctx.fillStyle = PALETTE.cyan;
-  ctx.font = `700 ${Math.round(boxW*0.056)}px "Cambria Math", serif`;
-  ctx.textAlign = 'center';
-  ctx.fillText(vis.exprText, cx + boxW*0.14, topY + 28);
+  const items = pillars.slice(0, 4);
+  const n = items.length || 4;
+  const centerHub = project3D(0, -0.35, 0, cx, cy, scale, yaw * 0.55, pitch * 0.7);
 
-  const axisP = easeOutCubic(Math.min(1, p * 2.5));
-  ctx.strokeStyle = PALETTE.chalkMuted; ctx.lineWidth = 2; ctx.beginPath();
-  ctx.moveTo(cx - (boxW*0.44)*axisP, cy); ctx.lineTo(cx + (boxW*0.44)*axisP, cy);
-  ctx.moveTo(cx, cy - (boxH*0.34)*axisP); ctx.lineTo(cx, cy + (boxH*0.34)*axisP); ctx.stroke();
+  items.forEach((pText, idx)=>{
+    const angle = (idx / n) * Math.PI * 2 + 0.4;
+    const px = Math.cos(angle) * 1.15;
+    const pz = Math.sin(angle) * 0.85;
+    const pt = project3D(px, 0.45, pz, cx, cy, scale, yaw * 0.55, pitch * 0.7);
+    const isSel = idx === (activeIdx % n);
 
-  // Marcas numéricas en ejes
-  ctx.fillStyle = PALETTE.chalkMuted;
-  ctx.font = `600 ${Math.round(boxW*0.025)}px sans-serif`;
-  [-4, -2, 2, 4].forEach(n=>{
-    const mx = cx + n * scale;
-    if(mx > pad + 20 && mx < pad + boxW - 20){
-      ctx.beginPath(); ctx.moveTo(mx, cy - 5); ctx.lineTo(mx, cy + 5); ctx.stroke();
-      ctx.fillText(String(n), mx, cy + 16);
-    }
+    // Línea de conexión 3D al núcleo central
+    ctx.strokeStyle = isSel ? PALETTE.amber : 'rgba(56, 242, 255, 0.35)';
+    ctx.lineWidth = isSel ? 2.8 : 1.5;
+    ctx.beginPath(); ctx.moveTo(centerHub.sx, centerHub.sy); ctx.lineTo(pt.sx, pt.sy); ctx.stroke();
+
+    const bw = scale * 0.76 * pt.persp, bh = scale * 0.36 * pt.persp;
+    ctx.fillStyle = isSel ? 'rgba(6, 214, 160, 0.25)' : 'rgba(10, 22, 34, 0.84)';
+    ctx.strokeStyle = isSel ? PALETTE.amber : PALETTE.cyan;
+    ctx.lineWidth = isSel ? 2.5 : 1.4;
+    roundRect(ctx, pt.sx - bw/2, pt.sy - bh/2, bw, bh, 10);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = isSel ? PALETTE.amber : PALETTE.chalkWhite;
+    ctx.font = `800 ${Math.round(scale * 0.14 * pt.persp)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitText(ctx, pText, pt.sx, pt.sy, bw * 0.9);
   });
 
-  const drawP = easeOutCubic(Math.max(0, (p - 0.15) / 0.85));
-  const curMax = -5.0 + 10.0 * drawP;
-  ctx.strokeStyle = PALETTE.amber; ctx.lineWidth = 4.5;
-  ctx.shadowColor = 'rgba(255, 209, 102, 0.45)'; ctx.shadowBlur = 12;
+  // Núcleo central 3D
+  const hubR = scale * 0.34 * centerHub.persp * (0.9 + 0.1 * Math.sin(revealP * Math.PI));
+  ctx.fillStyle = 'rgba(56, 242, 255, 0.20)';
+  ctx.strokeStyle = PALETTE.amber;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.arc(centerHub.sx, centerHub.sy, hubR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `800 ${Math.round(scale * 0.15 * centerHub.persp)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('NÚCLEO', centerHub.sx, centerHub.sy);
+  ctx.restore();
+}
+
+// Gráfico 3 (inspirado en el video): Órbita planetaria / anillo de satélites o paneles en 3D
+function draw3DOrbitRingGraphic(ctx, cx, cy, scale, yaw, pitch, labelText, revealP, t){
+  ctx.save();
+  const corePt = project3D(0, 0, 0, cx, cy, scale, yaw * 0.4, pitch * 0.5);
+  const rCore = scale * 0.46 * corePt.persp;
+
+  const grad = ctx.createRadialGradient(corePt.sx - rCore*0.3, corePt.sy - rCore*0.3, rCore*0.1, corePt.sx, corePt.sy, rCore);
+  grad.addColorStop(0, PALETTE.amber);
+  grad.addColorStop(0.65, '#00b4d8');
+  grad.addColorStop(1, '#081a28');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(corePt.sx, corePt.sy, rCore, 0, Math.PI*2); ctx.fill();
+
+  // Anillo orbital 3D y nodos giratorios (satélites / paneles / variables)
+  const nodes = 10;
+  ctx.strokeStyle = 'rgba(56, 242, 255, 0.45)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  let started = false, lastPt = null;
-  for(let x = -5.0; x <= curMax; x += 0.05){
-    const y = vis.fn(x);
-    if(!Number.isFinite(y) || Math.abs(y) > 8){ started = false; continue; }
-    const px = cx + x * scale, py = cy - y * scale;
-    if(py < topY + 56 || py > topY + boxH - 18){ started = false; continue; }
-    if(!started){ ctx.moveTo(px, py); started = true; } else { ctx.lineTo(px, py); }
-    lastPt = [px, py];
+  for(let s = 0; s <= 36; s++){
+    const a = (s / 36) * Math.PI * 2;
+    const p = project3D(Math.cos(a)*1.35, Math.sin(a)*0.22, Math.sin(a)*1.35, cx, cy, scale, yaw * 0.6 + t*0.35, pitch + 0.35);
+    if(s === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
   }
-  ctx.stroke();
-  ctx.shadowBlur = 0;
+  ctx.closePath(); ctx.stroke();
 
-  // Resaltar raíces y vértice si la función pasa por ellos y ya se dibujaron
-  const rootsX = [-2, 2];
-  rootsX.forEach(rx=>{
-    if(curMax >= rx){
-      const ry = vis.fn(rx);
-      if(Number.isFinite(ry) && Math.abs(ry) < 0.25){
-        const rpx = cx + rx * scale, rpy = cy - ry * scale;
-        ctx.fillStyle = PALETTE.green;
-        ctx.beginPath(); ctx.arc(rpx, rpy, 8, 0, Math.PI*2); ctx.fill();
-        ctx.font = `700 ${Math.round(boxW*0.028)}px sans-serif`;
-        ctx.fillText(`(${rx}, 0)`, rpx, rpy - 16);
-      }
-    }
-  });
-  if(curMax >= 0){
-    const vy = vis.fn(0);
-    if(Number.isFinite(vy) && Math.abs(vy) <= 6){
-      const vpx = cx, vpy = cy - vy * scale;
-      if(vpy > topY + 56 && vpy < topY + boxH - 18){
-        ctx.fillStyle = PALETTE.coral;
-        ctx.beginPath(); ctx.arc(vpx, vpy, 8, 0, Math.PI*2); ctx.fill();
-        ctx.font = `700 ${Math.round(boxW*0.028)}px sans-serif`;
-        ctx.fillText(`V(0, ${Math.round(vy)})`, vpx + 46, vpy + 4);
-      }
-    }
+  for(let i = 0; i < nodes; i++){
+    const a = (i / nodes) * Math.PI * 2 + t * 0.65;
+    const np = project3D(Math.cos(a)*1.35, Math.sin(a)*0.22, Math.sin(a)*1.35, cx, cy, scale, yaw * 0.6 + t*0.35, pitch + 0.35);
+    const nr = Math.max(4, scale * 0.08 * np.persp);
+    ctx.fillStyle = i % 2 === 0 ? PALETTE.cyan : PALETTE.amber;
+    ctx.beginPath(); ctx.arc(np.sx, np.sy, nr, 0, Math.PI*2); ctx.fill();
   }
 
-  // Punto trazador brillante en la punta de la curva
-  if(lastPt){
-    ctx.fillStyle = PALETTE.cyan;
-    ctx.beginPath(); ctx.arc(lastPt[0], lastPt[1], 8, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  if(labelText){
+    ctx.fillStyle = PALETTE.chalkWhite;
+    ctx.font = `800 ${Math.round(scale * 0.21)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    fitText(ctx, labelText, cx, cy + scale * 1.15, scale * 3.2);
   }
   ctx.restore();
 }
 
-function drawGeo3D(ctx, cx, cy, boxW, boxH, vis, p, t){
-  const R = Math.min(boxW, boxH) * 0.27 * easeOutBack(Math.min(1, p * 2.2));
-  const ax = t * 0.85, ay = t * 1.2;
-  let verts = [], edges = [];
-  if(vis.shape === 'cube'){
+// Gráfico 4 (inspirado en el video): Barra de progreso / indicador métrico 3D
+function draw3DMetricGaugeGraphic(ctx, cx, cy, scale, yaw, pitch, targetPct, labelText, revealP){
+  ctx.save();
+  const pAnim = easeOutCubic(Math.min(1, revealP * 1.35)) * Math.max(5, Math.min(100, targetPct || 67));
+  const barW = scale * 2.5, barH = scale * 0.34;
+  const topBox = project3D(0, -0.25, 0, cx, cy, scale, yaw * 0.35, pitch * 0.4);
+  const bx = topBox.sx - barW / 2, by = topBox.sy - barH / 2;
+
+  ctx.fillStyle = 'rgba(10, 22, 34, 0.88)';
+  ctx.strokeStyle = PALETTE.cyan;
+  ctx.lineWidth = 2.2;
+  roundRect(ctx, bx, by, barW, barH, 12); ctx.fill(); ctx.stroke();
+
+  const fillW = Math.max(16, (barW - 8) * (pAnim / 100));
+  ctx.fillStyle = PALETTE.amber;
+  roundRect(ctx, bx + 4, by + 4, fillW, barH - 8, 9); ctx.fill();
+
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `800 ${Math.round(scale * 0.36)}px "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${Math.round(pAnim)}%`, cx, by - scale * 0.22);
+
+  if(labelText){
+    ctx.fillStyle = PALETTE.chalkWhite;
+    ctx.font = `700 ${Math.round(scale * 0.19)}px "Segoe UI", sans-serif`;
+    fitText(ctx, labelText, cx, by + barH + scale * 0.34, scale * 3.1);
+  }
+  ctx.restore();
+}
+
+function draw3DMeshObject(ctx, cx, cy, scale, yaw, pitch, shape, revealP, t){
+  const rScale = scale * easeOutBack(Math.min(1, revealP * 1.4));
+  let verts = [], edges = [], accentRings = [];
+
+  if(shape === 'cube'){
     verts = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
     edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
-  } else if(vis.shape === 'pyramid'){
+  } else if(shape === 'pyramid'){
     verts = [[0,-1.25,0],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
     edges = [[0,1],[0,2],[0,3],[0,4],[1,2],[2,3],[3,4],[4,1]];
-  } else if(vis.shape === 'cone'){
-    verts = [[0,-1.3,0]];
-    const segs = 16;
+  } else if(shape === 'cone'){
+    verts = [[0,-1.25,0]];
+    const segs = 20;
     for(let i=0;i<segs;i++){
       const a = (i/segs)*Math.PI*2;
       verts.push([Math.cos(a), 1.0, Math.sin(a)]);
       edges.push([0, i+1], [i+1, ((i+1)%segs)+1]);
     }
-  } else if(vis.shape === 'cylinder'){
-    const segs = 14;
+  } else if(shape === 'cylinder'){
+    const segs = 20;
     for(let i=0;i<segs;i++){
       const a = (i/segs)*Math.PI*2;
       verts.push([Math.cos(a), -1.0, Math.sin(a)], [Math.cos(a), 1.0, Math.sin(a)]);
@@ -1431,124 +1670,279 @@ function drawGeo3D(ctx, cx, cy, boxW, boxH, vis, p, t){
       edges.push([i*2, nxt*2], [i*2+1, nxt*2+1], [i*2, i*2+1]);
     }
   } else {
-    const rings = 9, segs = 14;
+    const rings = 10, segs = 18;
     for(let r=0; r<=rings; r++){
       const phi = (r/rings)*Math.PI;
       for(let s=0; s<segs; s++){
         const th = (s/segs)*Math.PI*2;
-        const rad = vis.shape === 'torus' ? (1 + 0.42*Math.cos(phi*2)) : Math.sin(phi);
-        const yy = vis.shape === 'torus' ? 0.42*Math.sin(phi*2) : Math.cos(phi);
+        const rad = shape === 'torus' ? (0.95 + 0.38*Math.cos(phi*2)) : Math.sin(phi);
+        const yy = shape === 'torus' ? 0.38*Math.sin(phi*2) : Math.cos(phi);
         verts.push([rad*Math.cos(th), yy, rad*Math.sin(th)]);
         const idx = r*segs + s;
         edges.push([idx, r*segs + ((s+1)%segs)]);
         if(r < rings) edges.push([idx, (r+1)*segs + s]);
       }
     }
+    if(shape === 'sphere'){
+      const cylSegs = 18;
+      const baseOff = verts.length;
+      for(let i=0;i<cylSegs;i++){
+        const a = (i/cylSegs)*Math.PI*2;
+        verts.push([Math.cos(a), -1.0, Math.sin(a)], [Math.cos(a), 1.0, Math.sin(a)]);
+        const nxt = (i+1)%cylSegs;
+        accentRings.push([baseOff + i*2, baseOff + nxt*2], [baseOff + i*2+1, baseOff + nxt*2+1], [baseOff + i*2, baseOff + i*2+1]);
+      }
+    }
   }
-  const proj = verts.map(([x,y,z])=>{
-    const x1 = x*Math.cos(ay) - z*Math.sin(ay), z1 = x*Math.sin(ay) + z*Math.cos(ay);
-    const y2 = y*Math.cos(ax) - z1*Math.sin(ax), z2 = y*Math.sin(ax) + z1*Math.cos(ax);
-    const fov = 3.6 / (3.6 + z2);
-    return [cx + x1 * R * fov, cy - 18 + y2 * R * fov, z2];
-  });
+
+  const proj = verts.map(([x,y,z])=> project3D(x, y, z, cx, cy, rScale, yaw, pitch));
 
   ctx.save();
-  // Círculo de referencia sutil en la base
-  ctx.strokeStyle = 'rgba(255, 209, 102, 0.25)';
-  ctx.setLineDash([6, 6]);
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(cx, cy - 18 + R*0.95, R*0.95, R*0.24, 0, 0, Math.PI*2); ctx.stroke();
-  ctx.setLineDash([]);
+  const core = ctx.createRadialGradient(cx, cy, 4, cx, cy, rScale * 0.9);
+  core.addColorStop(0, 'rgba(56, 242, 255, 0.28)');
+  core.addColorStop(1, 'rgba(56, 242, 255, 0)');
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(cx, cy, rScale * 0.9, 0, Math.PI*2); ctx.fill();
 
   edges.forEach(([a,b])=>{
     if(proj[a] && proj[b]){
-      const avgZ = (proj[a][2] + proj[b][2]) * 0.5;
-      ctx.strokeStyle = avgZ > 0 ? PALETTE.cyan : 'rgba(56, 242, 255, 0.35)';
-      ctx.lineWidth = avgZ > 0 ? 3 : 1.8;
-      ctx.beginPath(); ctx.moveTo(proj[a][0], proj[a][1]); ctx.lineTo(proj[b][0], proj[b][1]); ctx.stroke();
+      const avgZ = (proj[a].depth + proj[b].depth) * 0.5;
+      ctx.strokeStyle = avgZ > 0 ? PALETTE.cyan : 'rgba(56, 242, 255, 0.28)';
+      ctx.lineWidth = avgZ > 0 ? 2.8 : 1.4;
+      ctx.beginPath(); ctx.moveTo(proj[a].sx, proj[a].sy); ctx.lineTo(proj[b].sx, proj[b].sy); ctx.stroke();
     }
   });
 
-  // Etiqueta inferior destacada
-  ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
-  roundRect(ctx, cx - boxW*0.36, cy + boxH*0.33, boxW*0.72, 46, 12); ctx.fill();
-  ctx.fillStyle = PALETTE.amber;
-  ctx.font = `700 ${Math.round(boxW*0.052)}px "Cambria Math", serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  fitText(ctx, vis.label, cx, cy + boxH*0.33 + 23, boxW*0.68);
-  ctx.restore();
-}
-
-function drawBarsChart(ctx, pad, topY, boxW, boxH, items, p){
-  const anim = easeOutCubic(Math.min(1, p * 1.5));
-  const maxVal = Math.max(...items.map(i=>Math.abs(i.val)), 1);
-  const colW = (boxW * 0.78) / items.length;
-  const baseY = topY + boxH * 0.78;
-  const maxBarH = boxH * 0.50;
-  const colors = [PALETTE.cyan, PALETTE.amber, PALETTE.green, PALETTE.coral];
-
-  ctx.save();
-  // Línea base horizontal
-  ctx.strokeStyle = 'rgba(244, 247, 250, 0.25)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(pad + boxW*0.08, baseY); ctx.lineTo(pad + boxW*0.92, baseY); ctx.stroke();
-
-  items.forEach((it, idx)=>{
-    const h = Math.max(8, (Math.abs(it.val) / maxVal) * maxBarH * anim);
-    const x = pad + boxW*0.11 + idx*colW + colW*0.16;
-    const w = colW * 0.68;
-    const y = baseY - h;
-
-    const grad = ctx.createLinearGradient(0, y, 0, baseY);
-    grad.addColorStop(0, colors[idx % colors.length]);
-    grad.addColorStop(1, 'rgba(10, 20, 29, 0.35)');
-    ctx.fillStyle = grad;
-    roundRect(ctx, x, y, w, h, 12); ctx.fill();
-
-    ctx.strokeStyle = colors[idx % colors.length];
-    ctx.lineWidth = 2.5;
-    roundRect(ctx, x, y, w, h, 12); ctx.stroke();
-
-    ctx.fillStyle = PALETTE.chalkWhite;
-    ctx.font = `800 ${Math.round(boxW*0.052)}px "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`${Math.round(it.val * anim)}%`, x + w/2, y - 16);
-
-    ctx.fillStyle = PALETTE.chalkMuted;
-    ctx.font = `700 ${Math.round(boxW*0.038)}px "Segoe UI", sans-serif`;
-    fitText(ctx, it.label, x + w/2, baseY + 28, w * 1.15);
+  accentRings.forEach(([a,b])=>{
+    if(proj[a] && proj[b]){
+      ctx.strokeStyle = 'rgba(255, 209, 102, 0.42)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(proj[a].sx, proj[a].sy); ctx.lineTo(proj[b].sx, proj[b].sy); ctx.stroke();
+    }
   });
   ctx.restore();
 }
 
-function drawCounter(ctx, cx, cy, boxW, vis, p){
-  const anim = easeOutCubic(Math.min(1, p * 1.5));
-  const cur = (vis.target * anim).toFixed(vis.target % 1 === 0 ? 0 : 1);
+function draw3DGraphSurface(ctx, cx, cy, scale, yaw, pitch, fn, exprText, revealP){
   ctx.save();
+  const axes = [
+    { a:[-1.6,0,0], b:[1.6,0,0], col:PALETTE.cyan, lbl:'X' },
+    { a:[0,1.4,0], b:[0,-1.4,0], col:PALETTE.green, lbl:'Y' },
+    { a:[0,0,-1.6], b:[0,0,1.6], col:PALETTE.amber, lbl:'Z' }
+  ];
+  axes.forEach(ax=>{
+    const p1 = project3D(ax.a[0], ax.a[1], ax.a[2], cx, cy, scale, yaw, pitch);
+    const p2 = project3D(ax.b[0], ax.b[1], ax.b[2], cx, cy, scale, yaw, pitch);
+    ctx.strokeStyle = ax.col; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke();
+  });
+
+  const maxX = -1.4 + 2.8 * easeOutCubic(Math.min(1, revealP * 1.25));
+  const zSlices = [-0.45, 0, 0.45];
+  zSlices.forEach((zv, zi)=>{
+    ctx.strokeStyle = zi === 1 ? PALETTE.amber : 'rgba(56, 242, 255, 0.42)';
+    ctx.lineWidth = zi === 1 ? 4.5 : 2;
+    ctx.beginPath();
+    let started = false;
+    for(let x = -1.4; x <= maxX; x += 0.06){
+      const realX = x * 2.5;
+      const rawY = fn ? fn(realX) : (realX * realX - 4);
+      if(!Number.isFinite(rawY)) { started = false; continue; }
+      const y3d = Math.max(-1.35, Math.min(1.35, -rawY * 0.24));
+      const pt = project3D(x, y3d, zv, cx, cy, scale, yaw, pitch);
+      if(!started){ ctx.moveTo(pt.sx, pt.sy); started = true; } else { ctx.lineTo(pt.sx, pt.sy); }
+    }
+    ctx.stroke();
+  });
+
+  const tagPt = project3D(0, -1.55, 0, cx, cy, scale, yaw, pitch);
   ctx.fillStyle = PALETTE.amber;
-  ctx.font = `800 ${Math.round(boxW*0.21)}px sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(`${cur}${vis.suffix}`, cx, cy - 14);
-  ctx.fillStyle = PALETTE.chalkWhite;
-  ctx.font = `600 ${Math.round(boxW*0.045)}px sans-serif`;
-  fitText(ctx, vis.label, cx, cy + 78, boxW*0.85);
+  ctx.font = `800 ${Math.round(scale * 0.22)}px "Cambria Math", serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(exprText || 'f(x)', tagPt.sx, tagPt.sy);
   ctx.restore();
 }
 
-function drawConceptCard(ctx, cx, cy, boxW, text, p, t){
-  const sc = easeOutBack(Math.min(1, p * 2.2)) * (1 + Math.sin(t * 3) * 0.02);
+function draw3DBarsMonument(ctx, cx, cy, scale, yaw, pitch, items, revealP){
+  const anim = easeOutCubic(Math.min(1, revealP * 1.3));
+  const maxVal = Math.max(...items.map(i=>Math.abs(i.val)), 1);
+  const colors = [PALETTE.cyan, PALETTE.amber, PALETTE.green, PALETTE.coral];
+  const n = items.length;
+
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.scale(sc, sc);
-  ctx.fillStyle = 'rgba(56, 242, 255, 0.1)';
-  ctx.strokeStyle = PALETTE.cyan;
-  ctx.lineWidth = 2;
-  roundRect(ctx, -boxW*0.42, -52, boxW*0.84, 104, 18); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = PALETTE.chalkWhite;
-  ctx.font = `800 ${Math.round(boxW*0.062)}px "Segoe UI", sans-serif`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  fitText(ctx, text, 0, 0, boxW*0.78);
+  items.forEach((it, idx)=>{
+    const xCenter = (idx - (n - 1) / 2) * 0.95;
+    const h = Math.max(0.12, (Math.abs(it.val) / maxVal) * 1.85 * anim);
+    const w = 0.28, d = 0.28;
+    const yBot = 1.15, yTop = yBot - h;
+    const col = colors[idx % colors.length];
+
+    const boxVerts = [
+      [xCenter-w, yBot, -d], [xCenter+w, yBot, -d], [xCenter+w, yTop, -d], [xCenter-w, yTop, -d],
+      [xCenter-w, yBot,  d], [xCenter+w, yBot,  d], [xCenter+w, yTop,  d], [xCenter-w, yTop,  d]
+    ];
+    const p = boxVerts.map(([vx,vy,vz])=> project3D(vx, vy, vz, cx, cy, scale, yaw, pitch));
+    const boxEdges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+
+    ctx.fillStyle = idx % 2 === 0 ? 'rgba(56, 242, 255, 0.22)' : 'rgba(255, 209, 102, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(p[4].sx, p[4].sy); ctx.lineTo(p[5].sx, p[5].sy);
+    ctx.lineTo(p[6].sx, p[6].sy); ctx.lineTo(p[7].sx, p[7].sy);
+    ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+    boxEdges.forEach(([a,b])=>{
+      ctx.beginPath(); ctx.moveTo(p[a].sx, p[a].sy); ctx.lineTo(p[b].sx, p[b].sy); ctx.stroke();
+    });
+
+    const topLbl = project3D(xCenter, yTop - 0.22, 0, cx, cy, scale, yaw, pitch);
+    ctx.fillStyle = PALETTE.chalkWhite;
+    ctx.font = `800 ${Math.round(scale * 0.22)}px "Segoe UI", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`${Math.round(it.val * anim)}%`, topLbl.sx, topLbl.sy);
+
+    const botLbl = project3D(xCenter, yBot + 0.26, 0, cx, cy, scale, yaw, pitch);
+    ctx.fillStyle = col;
+    ctx.font = `700 ${Math.round(scale * 0.16)}px "Segoe UI", sans-serif`;
+    ctx.fillText(it.label, botLbl.sx, botLbl.sy);
+  });
   ctx.restore();
+}
+
+function draw3DHologramFormula(ctx, cx, cy, scale, yaw, pitch, lines, activeLineIdx, revealP){
+  ctx.save();
+  const ringSegs = 36;
+  ctx.strokeStyle = 'rgba(56, 242, 255, 0.35)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for(let i=0; i<=ringSegs; i++){
+    const a = (i/ringSegs) * Math.PI * 2;
+    const pt = project3D(Math.cos(a)*1.55, 0.95, Math.sin(a)*1.55, cx, cy, scale, yaw, pitch);
+    if(i===0) ctx.moveTo(pt.sx, pt.sy); else ctx.lineTo(pt.sx, pt.sy);
+  }
+  ctx.stroke();
+
+  const count = Math.max(1, lines.length);
+  lines.forEach((txt, idx)=>{
+    const isCur = idx === activeLineIdx;
+    const yOffset = (idx - (count - 1) / 2) * 0.62;
+    const zOffset = isCur ? -0.38 : 0.25;
+    const centerPt = project3D(0, yOffset, zOffset, cx, cy, scale, yaw, pitch);
+    const cardW = scale * (isCur ? 2.85 : 2.35) * centerPt.persp;
+    const cardH = scale * (isCur ? 0.46 : 0.36) * centerPt.persp;
+
+    ctx.fillStyle = isCur ? 'rgba(6, 214, 160, 0.24)' : 'rgba(10, 22, 34, 0.72)';
+    ctx.strokeStyle = isCur ? PALETTE.amber : 'rgba(56, 242, 255, 0.32)';
+    ctx.lineWidth = isCur ? 2.6 : 1.4;
+    roundRect(ctx, centerPt.sx - cardW/2, centerPt.sy - cardH/2, cardW, cardH, 14);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = isCur ? PALETTE.amber : PALETTE.chalkWhite;
+    ctx.font = `800 ${Math.round(scale * (isCur ? 0.24 : 0.17) * centerPt.persp)}px "Cambria Math", serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitText(ctx, txt, centerPt.sx, centerPt.sy, cardW * 0.88);
+  });
+  ctx.restore();
+}
+
+function drawScriptDriven3DScene(ctx, cx, cy, scale, yaw, pitch, activeSeg, activeIdx, item, segP, t){
+  const vis = activeSeg.scene.visual || { mode:'concept', text: activeSeg.subText || item.title };
+  const formulaOrKey = (activeSeg.scene.formula || vis.equation || vis.exprText || vis.text || '').trim();
+  const fullText = `${activeSeg.text || ''} ${formulaOrKey}`.toLowerCase();
+
+  if(vis.mode === 'geo3d' && vis.shape){
+    draw3DMeshObject(ctx, cx, cy, scale * 1.12, yaw * 1.5 + t * 0.45, pitch, vis.shape, segP, t);
+    if(vis.label){
+      ctx.save();
+      ctx.fillStyle = PALETTE.amber;
+      ctx.font = `800 ${Math.round(scale * 0.24)}px "Cambria Math", serif`;
+      ctx.textAlign = 'center';
+      fitText(ctx, vis.label, cx, cy + scale * 1.25, scale * 3.1);
+      ctx.restore();
+    }
+    return;
+  }
+
+  if(vis.mode === 'graph' && vis.fn){
+    draw3DGraphSurface(ctx, cx, cy, scale * 1.12, yaw, pitch, vis.fn, vis.exprText || formulaOrKey, segP);
+    return;
+  }
+
+  if(vis.mode === 'bars' && vis.items?.length){
+    draw3DBarsMonument(ctx, cx, cy, scale * 1.02, yaw, pitch, vis.items, segP);
+    return;
+  }
+
+  if(vis.mode === 'counter'){
+    draw3DMetricGaugeGraphic(ctx, cx, cy, scale * 1.05, yaw, pitch, vis.target, vis.label || formulaOrKey, segP);
+    return;
+  }
+
+  // Gráficos 3D inspirados en el video adaptados al contenido real del guion:
+  const scriptLines = item.scenes.map(sc=> (sc.formula || sc.visual?.equation || sc.visual?.text || sc.subText || sc.text).trim()).filter(Boolean);
+
+  if(/carrera|ranking|posici|vs|frente a|compar|ventaja|pista/.test(fullText) && scriptLines.length >= 2){
+    draw3DRaceTrackGraphic(ctx, cx, cy, scale * 1.08, yaw, pitch, scriptLines, segP);
+    return;
+  }
+
+  if(/orbita|órbita|planeta|satélite|satelite|sol|energía|energia|red|sistema|ciclo|dyson/.test(fullText)){
+    draw3DOrbitRingGraphic(ctx, cx, cy, scale * 1.05, yaw, pitch, formulaOrKey || activeSeg.subText, segP, t);
+    return;
+  }
+
+  if(/cuatro|4\s+cosas|4\s+piezas|pilares|claves|elementos|partes/.test(fullText) && scriptLines.length >= 2){
+    draw3DPillarMatrixGraphic(ctx, cx, cy, scale * 1.08, yaw, pitch, scriptLines, activeIdx, segP);
+    return;
+  }
+
+  const linesToShow = (vis.mode === 'solve' && vis.steps?.length)
+    ? vis.steps
+    : (scriptLines.length ? scriptLines : [formulaOrKey || item.title]);
+
+  const highlightIdx = (vis.mode === 'solve' && vis.steps?.length)
+    ? Math.min(vis.steps.length - 1, Math.floor(segP * vis.steps.length))
+    : Math.min(linesToShow.length - 1, activeIdx);
+
+  draw3DHologramFormula(ctx, cx, cy, scale, yaw * 0.65, pitch * 0.75, linesToShow, highlightIdx, segP);
+}
+
+function drawFrame(ctx, W, H, item, timeline, t, totalDur){
+  const globalP = Math.min(1, t / Math.max(0.1, totalDur));
+  const yaw = Math.sin(t * 0.65) * 0.45 + globalP * 0.5;
+  const pitch = 0.25 + Math.cos(t * 0.45) * 0.08;
+
+  draw3DFloorAndCamera(ctx, W, H, t, yaw, pitch);
+
+  let activeSeg = timeline[timeline.length - 1];
+  let activeIdx = timeline.length - 1;
+  for(let i=0; i<timeline.length; i++){
+    if(t >= timeline[i].start && t <= timeline[i].end){ activeSeg = timeline[i]; activeIdx = i; break; }
+  }
+  const localT = Math.max(0, t - activeSeg.start);
+  const segP = Math.min(1, localT / Math.max(0.2, activeSeg.duration));
+
+  const pad = Math.round(W * 0.06), headY = Math.round(H * 0.075), headH = Math.round(H * 0.072);
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 18, 28, 0.82)';
+  ctx.strokeStyle = 'rgba(56, 242, 255, 0.40)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, pad, headY, W - pad*2, headH, 16); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = PALETTE.amber;
+  ctx.font = `800 ${Math.round(W*0.036)}px "Segoe UI", system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  fitText(ctx, item.hook || item.title, W/2, headY + headH * 0.52, W - pad*2.4);
+  ctx.restore();
+
+  const cx = W * 0.5, cy = H * 0.44, scale = W * 0.25;
+  drawScriptDriven3DScene(ctx, cx, cy, scale, yaw, pitch, activeSeg, activeIdx, item, segP, t);
+
+  drawSubtitles(ctx, W, H, activeSeg, localT);
+  drawWatermark(ctx, W, H);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, 0, W, 7);
+  ctx.fillStyle = PALETTE.cyan; ctx.fillRect(0, 0, W * globalP, 7);
 }
 
 function drawSubtitles(ctx, W, H, seg, localT){
@@ -1556,42 +1950,40 @@ function drawSubtitles(ctx, W, H, seg, localT){
   if(!words.length) return;
   let activeIdx = words.findIndex(w => localT >= w.start && localT <= w.end);
   if(activeIdx === -1){
-    activeIdx = words.findIndex(w => w.start > localT);
+    activeIdx = words.findIndex(w => localT < w.start);
     activeIdx = activeIdx === -1 ? words.length - 1 : Math.max(0, activeIdx - 1);
   }
-  const chunkStart = Math.floor(activeIdx / 6) * 6;
-  const chunk = words.slice(chunkStart, chunkStart + 6);
-  const centerY = Math.round(H * 0.79);
-  const fontSize = Math.round(W * 0.05);
+  const chunkSize = 4;
+  const chunkStart = Math.floor(activeIdx / chunkSize) * chunkSize;
+  const chunk = words.slice(chunkStart, chunkStart + chunkSize);
+  const centerY = Math.round(H * 0.81);
+  const fontSize = Math.round(W * 0.054);
   const styleMode = $('retentionStyle')?.value || 'pop';
 
   ctx.save();
   ctx.font = `800 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
   ctx.textBaseline = 'middle';
 
-  [chunk.slice(0, 3), chunk.slice(3, 6)].filter(l=>l.length).forEach((lineWords, li)=>{
-    const y = centerY + (li - 0.5) * (fontSize * 1.62);
-    const gap = ctx.measureText(' ').width;
-    const widths = lineWords.map(w => ctx.measureText(w.word).width);
-    const totalW = widths.reduce((a,b)=>a+b, 0) + gap * Math.max(0, lineWords.length - 1);
-    let x = (W - totalW) / 2;
+  const gap = ctx.measureText(' ').width;
+  const widths = chunk.map(w => ctx.measureText(w.word).width);
+  const totalW = widths.reduce((a,b)=>a+b, 0) + gap * Math.max(0, chunk.length - 1);
+  let x = (W - totalW) / 2;
 
-    lineWords.forEach((wObj, wi)=>{
-      const isCur = (chunkStart + li*3 + wi) === activeIdx;
-      const isMath = /[0-9=+\-*/^%π√±²³]/.test(wObj.word);
+  chunk.forEach((wObj, wi)=>{
+    const isCur = (chunkStart + wi) === activeIdx;
+    const isMath = /[0-9=+\-*/^%π√±²³]/.test(wObj.word);
 
-      if(isCur && styleMode === 'pop'){
-        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
-        ctx.strokeStyle = PALETTE.amber;
-        ctx.lineWidth = 2;
-        roundRect(ctx, x - 8, y - fontSize*0.64, widths[wi] + 16, fontSize*1.28, 10);
-        ctx.fill(); ctx.stroke();
-      }
+    if(isCur && styleMode === 'pop'){
+      ctx.fillStyle = 'rgba(255, 209, 102, 0.24)';
+      ctx.strokeStyle = PALETTE.amber;
+      ctx.lineWidth = 2;
+      roundRect(ctx, x - 8, centerY - fontSize*0.68, widths[wi] + 16, fontSize*1.36, 10);
+      ctx.fill(); ctx.stroke();
+    }
 
-      ctx.fillStyle = isCur ? PALETTE.amber : (isMath ? PALETTE.cyan : PALETTE.chalkWhite);
-      ctx.fillText(wObj.word, x, y);
-      x += widths[wi] + gap;
-    });
+    ctx.fillStyle = isCur ? PALETTE.amber : (isMath ? PALETTE.cyan : PALETTE.chalkWhite);
+    ctx.fillText(wObj.word, x, centerY);
+    x += widths[wi] + gap;
   });
   ctx.restore();
 }
@@ -1630,21 +2022,8 @@ function easeOutBack(x){ const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.p
 function buildSceneSelector(item, startAtSec=0){
   activePreviewItem = item;
   const box = $('sceneSelector');
-  box.innerHTML = '';
-  item.scenes.forEach((sc, idx)=>{
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sc-pill' + (idx === 0 && startAtSec === 0 ? ' active' : '');
-    btn.textContent = `Escena ${idx+1}`;
-    btn.onclick = ()=>{
-      box.querySelectorAll('.sc-pill').forEach(b=> b.classList.remove('active'));
-      btn.classList.add('active');
-      let offset = 0.2;
-      for(let k=0; k<idx; k++) offset += Math.max(3.0, item.scenes[k].text.split(/\s+/).length * 0.38) + 0.2;
-      previewProject(item, offset);
-    };
-    box.appendChild(btn);
-  });
+  if(!box) return;
+  box.innerHTML = `<span class="sc-pill active">🎥 Flujo Único Continuo Sin Cortes</span>`;
 }
 
 function previewProject(item, startAtSec=0){
@@ -1653,14 +2032,15 @@ function previewProject(item, startAtSec=0){
   buildSceneSelector(item, startAtSec);
   const cv = $('cv'); cv.width = 720; cv.height = 1280;
   const ctx = cv.getContext('2d');
-  $('previewTag').textContent = item.title.slice(0, 22);
-  let cursor = 0.2;
+  $('previewTag').textContent = 'Estudio 3D';
+  let cursor = 0;
+  const minScDur = Math.max(6.5, MIN_LONG_VIDEO_SEC / Math.max(1, item.scenes.length));
   const timeline = item.scenes.map((sc, i)=>{
-    const dur = Math.max(3.0, sc.text.split(/\s+/).length * 0.38);
+    const dur = Math.max(minScDur, sc.text.split(/\s+/).length * 0.50);
     const seg = { scene:sc, index:i, totalScenes:item.scenes.length, start:cursor, duration:dur, end:cursor+dur, words:uniformWords(sc.text, dur, sc.subText || sc.text) };
-    cursor += dur + 0.2; return seg;
+    cursor += dur; return seg;
   });
-  const totalDur = cursor, t0 = performance.now();
+  const totalDur = Math.max(MIN_LONG_VIDEO_SEC, cursor), t0 = performance.now();
   function tick(now){
     if(isRendering) return;
     const elapsed = ((now - t0)/1000) + startAtSec;
@@ -1695,15 +2075,16 @@ async function renderSingleVideo(item){
   const { timeline, totalDur } = await buildAudioTrack(item, audioCtx);
   const startAudioClock = audioCtx.currentTime + 0.08;
 
-  timeline.forEach(seg=>{
-    if(seg.audioBuffer){
-      const src = audioCtx.createBufferSource();
-      src.buffer = seg.audioBuffer;
-      src.connect(dest);
-      src.start(startAudioClock + seg.start);
+  const masterSeg = timeline.find(s=> s.audioBuffer);
+  if(masterSeg && masterSeg.audioBuffer){
+    const src = audioCtx.createBufferSource();
+    src.buffer = masterSeg.audioBuffer;
+    if(masterSeg.playbackRate && masterSeg.playbackRate !== 1){
+      src.playbackRate.value = masterSeg.playbackRate;
     }
-  });
-  scheduleMathSfx(audioCtx, dest, timeline, startAudioClock);
+    src.connect(dest);
+    src.start(startAudioClock);
+  }
 
   const mimeType = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
   drawFrame(ctx, W, H, item, timeline, 0, totalDur);
@@ -1725,6 +2106,26 @@ async function renderSingleVideo(item){
       item.ext = 'webm';
       item.actualDur = measuredElapsed;
       item.status = 'done';
+      item.createdAt = Date.now();
+      const histRecord = {
+        id: item.id,
+        title: item.title,
+        hook: item.hook,
+        scenes: item.scenes,
+        meta: item.meta,
+        coverDataUrl: item.coverDataUrl || generateCoverDataUrl(item),
+        status: 'done',
+        fbStatus: item.fbStatus,
+        fbPostId: item.fbPostId,
+        videoBlob: fixedBlob,
+        videoUrl: item.videoUrl,
+        ext: item.ext,
+        actualDur: item.actualDur,
+        createdAt: item.createdAt
+      };
+      historyItems = [histRecord, ...historyItems.filter(h=> h.id !== item.id)];
+      queue = queue.filter(q=> q.id !== item.id);
+      await saveHistoryRecordToDb({ ...histRecord, videoUrl: undefined });
       resolve();
     };
   });
@@ -1768,7 +2169,7 @@ async function runBatch(targets){
   $('statusText').textContent = 'Producción finalizada con duración completa.';
 }
 
-$('btnRenderAll').addEventListener('click', ()=>{ if(!queue.length) parseAndLoadQueue(true); runBatch(queue); });
+$('btnRenderAll').addEventListener('click', ()=>{ const pending = queue.filter(q=> q.status !== 'done'); if(!pending.length){ const parsed = parseAndLoadQueue(false); if(parsed && parsed.length) runBatch(parsed); } else { runBatch(pending); } });
 $('btnStop').addEventListener('click', ()=>{ stopRequested = true; });
 
 function downloadItem(item){
@@ -1780,11 +2181,12 @@ function downloadItem(item){
 }
 
 $('btnDownloadAll').addEventListener('click', ()=>{
-  queue.filter(q=>q.videoUrl).forEach((item, i)=> setTimeout(()=> downloadItem(item), i * 450));
+  historyItems.filter(h=>h.videoUrl).forEach((item, i)=> setTimeout(()=> downloadItem(item), i * 450));
 });
 
 $('scriptInput').value = PRESETS.volumen;
 parseAndLoadQueue(false);
+loadHistoryFromDb();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
