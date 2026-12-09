@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mathmotion-pwa-v9';
+const CACHE_NAME = 'mathmotion-pwa-v8';
 const ASSETS = [
   './',
   './index.html',
